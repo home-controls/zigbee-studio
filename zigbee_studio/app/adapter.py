@@ -1,5 +1,5 @@
-"""The network adapter: a Zigbee Ethernet bridge that serves the coordinator's serial port to
-Zigbee2MQTT over TCP (`serial.port: tcp://<adapter>:6638`) and has a JSON API of its own
+"""The network adapter: a Stick Bridge (formerly Zigbee Bridge) that serves the coordinator's serial
+port to Zigbee2MQTT over TCP (`serial.port: tcp://<adapter>:6638`) and has a JSON API of its own
 ("zbbridge/1": status, 15-minute history, events, the devices the coordinator heard, settings).
 
 Studio links to it with the adapter's address and an API token made on the adapter's own page
@@ -11,8 +11,8 @@ from its adapter. From here: the allowed Zigbee2MQTT host (refused if it would s
 connected now), reboot, reset statistics. Network, port, baud, firmware and the adapter's
 password stay on the adapter's own page. Changes need Allow control like any other.
 
-Since Zigbee Bridge 2.1.0 the API token may set the allowed host only to one address or a range of
-/8 or narrower; "anyone" (empty, 0.0.0.0/0) and wider ranges are the bridge's own dashboard's, and
+Since Stick Bridge 2.1.0 (released as Zigbee Bridge) the API token may set the allowed host only to
+one address or a range of /8 or narrower; "anyone" (empty, 0.0.0.0/0) and wider ranges are the bridge's own dashboard's, and
 Studio refuses them before asking.
 """
 
@@ -77,7 +77,7 @@ def check_read(path: Any, query: Any) -> tuple[str, dict]:
     return p, q
 
 
-# Zigbee Bridge 2.1.0+: what its API token may set radio 1's allowed host to
+# Stick Bridge (then Zigbee Bridge) 2.1.0+: what its API token may set radio 1's allowed host to
 MIN_PREFIX = 8
 GIVE_RULE = "Give one address like 192.168.1.50, or a range like 192.168.1.0/24"
 ANYONE = ("Zigbee Studio can't let anyone connect to the adapter: give one address or a range of /8 or narrower "
@@ -169,7 +169,7 @@ class Adapter:
         h, t = check_host(host), check_token(token)
         status = await self._request("GET", "/api/status", host=h, token=t)
         if not isinstance(status, dict) or "counters" not in status:
-            raise AdapterError(f"{h} answered, but not like a Zigbee Ethernet bridge")
+            raise AdapterError(f"{h} answered, but not like a Stick Bridge")
         self.host, self.token = h, t
         self.cache.clear()
         self.save()

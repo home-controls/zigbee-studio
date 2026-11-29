@@ -64,7 +64,7 @@ export function Field({ k, dev, e, value, onSet, empty, parent }: { k: string; d
   const gettable = canGet(e) && !!prop(e);
   return (
     <div class={`field ${settable ? "settable" : ""}`} title={e.description}>
-      <div class="field-label">
+      <div class="t-small field-label">
         {label(e)}
         {e.endpoint && <span class="ep">{e.endpoint}</span>}
         {gettable && control.value && (
@@ -186,7 +186,7 @@ function NumericInput({ e, value, onSet, empty }: { e: Expose; value: any; onSet
       {e.presets && e.presets.length > 0 && control.value && (
         <div class="presets">
           {e.presets.map((p) => (
-            <button type="button" class={`preset ${p.value === value ? "active" : ""}`} title={p.description} disabled={!control.value}
+            <button type="button" class="btn small" aria-pressed={p.value === value} title={p.description} disabled={!control.value}
               onClick={() => onSet(p.value as number)}>{title(p.name)}</button>
           ))}
         </div>
@@ -302,7 +302,7 @@ function LightControl({ k, dev, e, st, compact }: { k: string; dev?: Dev; e: Exp
           {ctf.presets && control.value && (
             <div class="presets">
               {ctf.presets.filter((pr) => typeof pr.value === "number").map((pr) => (
-                <button type="button" class="preset" disabled={!control.value} onClick={() => send(k, dev, { [prop(ctf)!]: pr.value }, e)}>
+                <button type="button" class="btn small" disabled={!control.value} onClick={() => send(k, dev, { [prop(ctf)!]: pr.value }, e)}>
                   <span class="mini-swatch" style={{ background: miredToCss(pr.value as number) }} />
                   {title(pr.name)}
                 </button>
@@ -361,7 +361,7 @@ function CompositeControl({ k, dev, e, st }: { k: string; dev?: Dev; e: Expose; 
   };
   return (
     <div class={`composite ${changed ? "changed" : ""}`}>
-      <div class="field-label">{label(e)}</div>
+      <div class="t-small field-label">{label(e)}</div>
       {(e.features || []).map((f) => {
         const fp = prop(f)!;
         return <Field k={k} dev={dev} e={f} parent={p} value={fp in draft ? draft[fp] : cur[fp]} onSet={(v) => setDraft((d) => ({ ...d, [fp]: v }))} />;

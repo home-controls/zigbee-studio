@@ -74,14 +74,14 @@ export function Home() {
         const cards = fl.areas.map(areaCard).filter(Boolean);
         return cards.length ? (
           <div class="floor" key={fl.id}>
-            <h2 class="floor-title">{fl.name}</h2>
+            <h2 class="t-overline floor-title">{fl.name}</h2>
             <div class="masonry">{cards}</div>
           </div>
         ) : null;
       })}
       {loose.length > 0 && (() => {
         const card = areaCard({ id: "_loose", name: "Not in a room", devs: loose });
-        return card ? <div class="floor"><h2 class="floor-title">Elsewhere</h2><div class="masonry">{card}</div></div> : null;
+        return card ? <div class="floor"><h2 class="t-overline floor-title">Elsewhere</h2><div class="masonry">{card}</div></div> : null;
       })()}
     </>
   );

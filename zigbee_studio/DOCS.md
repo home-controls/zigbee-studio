@@ -130,9 +130,9 @@ when you want to switch devices and change settings from it.
 - **Touchlink**: scan for lights within a metre or two of the coordinator on every channel
   (about a minute, during which the coordinator is off your network's channel), make one blink,
   factory-reset one (or the nearest) that won't pair.
-- **Network adapter**: when the coordinator sits on a network adapter (a Zigbee Ethernet bridge
-  that serves it to Zigbee2MQTT over TCP), link Zigbee Studio to it with its address (offered
-  from Zigbee2MQTT's `serial.port` when that is `tcp://...`) and an API token made on the
+- **Network adapter**: when the coordinator sits on a network adapter (a Stick Bridge, formerly
+  Zigbee Bridge, that serves it to Zigbee2MQTT over TCP), link Zigbee Studio to it with its address
+  (offered from Zigbee2MQTT's `serial.port` when that is `tcp://...`) and an API token made on the
   adapter's own page (Settings, API access). The token stays in the add-on and is never shown
   again. With Allow control: the adapter's allowed Zigbee2MQTT host (one address or a range of /8
   or narrower; refused if it would shut out the Zigbee2MQTT connected now), reboot, reset its

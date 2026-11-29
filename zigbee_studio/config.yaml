@@ -1,12 +1,12 @@
 name: Zigbee Studio
-version: "0.8.4"
+version: "0.8.5"
 slug: zigbee_studio
 description: >-
   A fast, live web UI for Zigbee2MQTT, beside its own: devices by floor and room, every setting a
   device has, groups, pairing, firmware, the live log and network health, with the Zigbee
   Sniffer's signal and traffic history, routes, incidents, live frames, the mesh map and floor
   plans with coverage; Zigbee2MQTT's settings, restart, backup, Touchlink and a dev console;
-  and a network adapter's (Zigbee Ethernet bridge's) health and traffic.
+  and a network adapter's (Stick Bridge's) health and traffic.
   Read-only until you allow control.
 url: https://github.com/home-controls/zigbee-studio
 image: ghcr.io/home-controls/{arch}-zigbee-studio

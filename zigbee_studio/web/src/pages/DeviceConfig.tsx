@@ -113,7 +113,7 @@ export function SchemaField({ name, prop, value, fallback, onSet }: { name: stri
   }
   return (
     <div class="field" title={prop.description}>
-      <div class="field-label">
+      <div class="t-small field-label">
         {label}
         {set && <span class="ep">set</span>}
         {prop.requiresRestart && <span class="ep" title="Takes effect when Zigbee2MQTT restarts">restart</span>}

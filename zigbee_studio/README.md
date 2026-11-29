@@ -118,14 +118,20 @@ answer when it fits, and marked as such.
 cd web && npm ci && npm run build      # → app/static
 ```
 
-The look (tokens, shell, tabs, cards, charts, dialog, toasts, theme, logo) is the shared
-**Zigbee UI** kit, the same as Zigbee Sniffer's and Zigbee Bridge's pages, copied into
-`web/src/kit/` from the `zigbee-ui` repo. Don't edit it here: the build runs
+The look (tokens, shell, tabs, cards, charts, dialog, toasts, theme, logos) is the shared
+**Home Controls UI** kit, the same as Zigbee Sniffer's and Stick Bridge's pages, copied into
+`web/src/kit/` from [home-controls/home-controls-ui](https://github.com/home-controls/home-controls-ui)
+(it was `home-controls/zigbee-ui`; old links redirect). Don't edit it here: the build runs
 `node src/kit/check.mjs`, which fails on a hand-edited copy. Change the kit, then copy it again:
 
 ```
-node <zigbee-ui>/tools/sync.mjs web/src/kit
+node <home-controls-ui>/tools/sync.mjs web/src/kit
 ```
+
+`main.tsx` imports the CSS in the kit's order: `kit/tokens.css`, `kit/fonts-ha.css`, `kit/base.css`,
+`kit/zigbee.css`, then `style.css`. Studio's own styles use the kit's tokens for spacing, radii and
+control heights (`--space-*`, `--radius-*`, `--control-h*`) and its `.t-*` classes for type styles,
+and the kit's components (buttons, pills, chips, check pills, cards) rather than look-alikes.
 
 ## Development
 

@@ -1,4 +1,4 @@
-// The network adapter (a Zigbee Ethernet bridge serving the coordinator over TCP): live health,
+// The network adapter (a Stick Bridge serving the coordinator over TCP): live health,
 // traffic and response time on the coordinator's page; the link and the few changes Studio
 // makes under Settings. Network, port, baud, firmware and its password stay on its own page.
 
@@ -43,7 +43,7 @@ function NotLinked() {
       <p class="muted" style={{ marginTop: 0 }}>
         {a?.suggested
           ? <>Zigbee2MQTT reaches its adapter over the network at <code>{a.suggested}</code>. Link Zigbee Studio to it to see its health, traffic and response time here.</>
-          : <>If the coordinator sits on a network adapter (a Zigbee Ethernet bridge), link Zigbee Studio to it to see its health, traffic and response time here.</>}
+          : <>If the coordinator sits on a network adapter (a Stick Bridge), link Zigbee Studio to it to see its health, traffic and response time here.</>}
       </p>
       <a class="btn primary" href={href("settings", "adapter")}><Icon name="link" size={15} /> Link the adapter</a>
     </Card>
@@ -102,7 +102,7 @@ export function AdapterTab() {
           })() : <Empty>Collecting…</Empty>}
         </Card>
       </div>
-      <div class="masonry" style={{ marginTop: "16px" }}>
+      <div class="masonry" style={{ marginTop: "var(--space-4)" }}>
         <Card title={<><Icon name="router" size={18} /> Adapter</>} actions={linkOf(a.host)}>
           <KV rows={[
             ["Dongle", s.dongle.open ? `${s.dongle.product}` : <span class="bad-text">not connected</span>],

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.5
+
+- **Home Controls UI 2.2.0**: the shared look, which grew from the Zigbee UI kit into the kit for every
+  Home Controls app, is copied in again. The app menu shows each app with its own logo; Zigbee Studio
+  keeps the Zigbee logo.
+- The bridge is now **Stick Bridge** ("Radio sticks on Ethernet"), with its own mark in the app menu,
+  since it carries any radio stick, not only Zigbee. The network adapter's text and the docs say so; the
+  link itself, its API and its settings are unchanged.
+- Studio's own styles take their spacing, corners and control heights from the kit's tokens, and its
+  presets and setting choices are the kit's small buttons and check pills, so they match the rest of the
+  page. Text fields in settings are the kit's control height.
+
 ## 0.8.4
 
 - **Network adapter, allowed Zigbee2MQTT host**: follows Zigbee Bridge 2.1.0, whose API token may set it
