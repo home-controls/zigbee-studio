@@ -24,7 +24,7 @@ your Zigbee2MQTT setup changes.
 - **Look deeper with a [Zigbee Sniffer](https://github.com/home-controls/zigbee-sniffer)**: signal and
   traffic history per device, a live view of what's on the air, a map of who hears whom, and floor
   plans with coverage.
-- **Check on a [Zigbee Bridge](https://github.com/home-controls/zigbee-bridge)** if your coordinator
+- **Check on a [Stick Bridge](https://github.com/home-controls/stick-bridge)** if your coordinator
   sits on the network.
 
 It starts **read-only**: you can look at everything, but nothing changes until you switch on
@@ -39,7 +39,7 @@ It starts **read-only**: you can look at everything, but nothing changes until y
 - Home Assistant OS or Supervised (anything that runs add-ons)
 - The **Zigbee2MQTT** add-on, set up and working
 
-That's all. The Zigbee Sniffer and Zigbee Bridge are optional extras.
+That's all. The Zigbee Sniffer and Stick Bridge are optional extras.
 
 ## Install
 
@@ -77,13 +77,13 @@ between pages of one app:
 | --- | --- |
 | **Zigbee Studio** | This one: a fast page for Zigbee2MQTT |
 | [Zigbee Sniffer](https://github.com/home-controls/zigbee-sniffer) | Listen to your network with small ESP32 radios to see what's really happening |
-| [Zigbee Bridge](https://github.com/home-controls/zigbee-bridge) | Put your Zigbee coordinator on Ethernet, wherever reception is best |
+| [Stick Bridge](https://github.com/home-controls/stick-bridge) | Radio sticks on Ethernet: put your Zigbee coordinator (or a Thread or Z-Wave stick) wherever reception is best |
 
 ## For developers
 
 How it works, how to run it on a PC with a simulator, and how releases are made:
 [`zigbee_studio/README.md`](zigbee_studio/README.md). The shared look comes from
-[zigbee-ui](https://github.com/home-controls/zigbee-ui).
+[Home Controls UI](https://github.com/home-controls/home-controls-ui).
 
 ## How releases are made
 

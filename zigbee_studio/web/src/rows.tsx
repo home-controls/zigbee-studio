@@ -30,7 +30,7 @@ export function DeviceRow({ dev, sub }: { dev: Dev; sub?: string }) {
       </span>
       <div class="row-main">
         <a class="row-link" href={href("device", dev.ieee)}>{dev.name}</a>
-        <div class="row-sub">
+        <div class="t-small row-sub">
           {offline ? <span class="bad-text">Offline</span> : <span>{summary(kind, ex, st) || sub || dev.desc}</span>}
           {sub && !offline && <span class="muted"> · {sub}</span>}
         </div>

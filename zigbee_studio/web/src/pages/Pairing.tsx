@@ -57,7 +57,7 @@ export function Pairing() {
           <Card title={<>Joining {open ? <Chip tone="warn">open{left !== null ? ` · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : ""}</Chip> : <Chip tone="muted">closed</Chip>}</>}>
             {!control.value ? <p class="muted">Read-only: turn on Allow control in the add-on's configuration to pair devices.</p> : (
               <>
-                <label class="field-label" for="via">Join through</label>
+                <label class="t-small field-label" for="via">Join through</label>
                 <select id="via" value={via} onChange={(e) => setVia((e.target as HTMLSelectElement).value)} class="wide-select">
                   <option value="">Any router (the whole network)</option>
                   {routers.map((d) => <option value={d.ieee}>{d.type === "Coordinator" ? "Coordinator only" : d.name}{areaOf(d.ieee) ? ` · ${areaOf(d.ieee)!.name}` : ""}</option>)}

@@ -206,7 +206,7 @@ function SettingRow({ path, prop, ctx, where }: { path: string; prop: any; ctx: 
     else ctx.set(path, v);
   };
   let input: ComponentChildren;
-  if (ro) input = <span class={lock ? "locked-val" : ""}>{show(value ?? dflt)}{value === undefined && dflt !== undefined ? <span class="muted"> (default)</span> : null}</span>;
+  if (ro) input = <span class={lock ? "t-code locked-val" : ""}>{show(value ?? dflt)}{value === undefined && dflt !== undefined ? <span class="muted"> (default)</span> : null}</span>;
   else if (kind === "enum") {
     input = (
       <select class="select" value={value == null ? "" : String(value)} onChange={(e) => {
@@ -229,7 +229,7 @@ function SettingRow({ path, prop, ctx, where }: { path: string; prop: any; ctx: 
     input = (
       <span class="checks">
         {prop.items.enum.map((x: any) => (
-          <label class="check-chip"><input type="checkbox" checked={arr.includes(x)}
+          <label class="check-pill"><input type="checkbox" checked={arr.includes(x)}
             onChange={(e) => set((e.target as HTMLInputElement).checked ? [...arr, x] : arr.filter((y) => y !== x))} /> {String(x)}</label>
         ))}
       </span>
@@ -253,7 +253,7 @@ function SettingRow({ path, prop, ctx, where }: { path: string; prop: any; ctx: 
         {lock && <span class="ep lock" title={lock}><Icon name="lock" size={11} /> locked</span>}
         {has && <span class="ep changed">changed</span>}
       </div>
-      {(prop.description || lock) && <div class="set-desc">{lock ? `Not changed from Zigbee Studio: ${lock}. ` : ""}{prop.description}</div>}
+      {(prop.description || lock) && <div class="t-small set-desc">{lock ? `Not changed from Zigbee Studio: ${lock}. ` : ""}{prop.description}</div>}
       <div class="set-control">
         {input}
         {has && <button type="button" class="link-btn" onClick={() => ctx.undo(path)}>Undo</button>}

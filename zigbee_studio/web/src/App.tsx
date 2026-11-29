@@ -63,7 +63,7 @@ export function App() {
   const family = useFamily({ sniffer: snifferPanel.value ?? undefined, bridge: adapter.value?.host ? `http://${adapter.value.host}/` : undefined });
 
   if (!ready.value) {
-    return <Splash>{conn.value === "closed" ? "Can't reach Zigbee Studio's backend, retrying…" : "Connecting…"}</Splash>;
+    return <Splash app="studio">{conn.value === "closed" ? "Can't reach Zigbee Studio's backend, retrying…" : "Connecting…"}</Splash>;
   }
   const r = route.value;
   const page = r[0];

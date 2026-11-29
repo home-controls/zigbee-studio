@@ -2,6 +2,7 @@
 // coverage colour scale, and the little tooltip both maps use.
 
 import type { ComponentChildren } from "preact";
+import { colors, cssVar } from "./kit/tokens";
 
 /** A link's cost: the worse of its two directions (0 / null = not known yet). */
 export function worstCost(ab: number | null | undefined, ba: number | null | undefined): number | null {
@@ -43,10 +44,12 @@ export function signalWord(v: number | null | undefined): string {
 // Coverage: one hue from light (weak) to dark (strong); dark mode has its own steps (more = lighter).
 export const HEAT_AT = [-98, -88, -80, -70, -55];
 
+const HEAT_TOKENS = ["heat-0", "heat-1", "heat-2", "heat-3", "heat-4"] as const;
+
 export function heatColours(el: Element): [number, number, number][] {
-  const cs = getComputedStyle(el);
-  return HEAT_AT.map((_, i) => {
-    const hex = cs.getPropertyValue(`--heat-${i}`).trim() || "#888888";
+  return HEAT_TOKENS.map((t) => {
+    // the kit's live --heat-* (light or dark steps), else its fixed light value
+    const hex = cssVar(t, el) || colors[t].light;
     const n = parseInt(hex.replace("#", ""), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as [number, number, number];
   });
