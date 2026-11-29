@@ -131,9 +131,16 @@ class Hub:
         self.windfront = windfront
         self.clients: set[Client] = set()
         self.stats = {"pages": 0, "sent": 0}
+        self._tasks: set[asyncio.Task] = set()  # running background tasks (the loop holds only weak references)
         z2m.listen(self._on_z2m)
         if ha is not None:
             ha.listen(self._on_ha)
+
+    def _spawn(self, coro) -> None:
+        """Run `coro` in the background, keeping a reference until it finishes."""
+        task = asyncio.ensure_future(coro)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     def panel(self) -> str | None:
         """The Sniffer's panel path: a string, or a callable when it is looked up as it comes and goes
@@ -151,7 +158,7 @@ class Hub:
             if not c.push(text):
                 log.warning("A page fell %d messages behind; closing it", QUEUE_MAX)
                 self.clients.discard(c)
-                asyncio.ensure_future(c.ws.close())
+                self._spawn(c.ws.close())
         self.stats["sent"] += 1
 
     def _on_z2m(self, kind: str, *args: Any) -> None:
@@ -258,7 +265,7 @@ class Hub:
                     req = json.loads(msg.data)
                 except ValueError:
                     continue
-                asyncio.create_task(self._answer(client, req))
+                self._spawn(self._answer(client, req))
         except (ConnectionError, RuntimeError):
             pass
         finally:

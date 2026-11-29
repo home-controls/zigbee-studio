@@ -34,7 +34,7 @@ async def main(seconds: float) -> None:
         (OUT / "ha_registry.json").write_text(json.dumps(registry, indent=1), encoding="utf-8")
         url, headers = await z2m_via_ingress(s)
         n, t0 = 0, time.monotonic()
-        with open(OUT / "z2m_recording.jsonl", "w", encoding="utf-8") as f:
+        with open(OUT / "z2m_recording.jsonl", "w", encoding="utf-8") as f:  # noqa: ASYNC230 - a one-shot recorder; local writes are fast
             async with s.ws_connect(url, headers=headers, max_msg_size=0) as ws:
                 while (left := seconds - (time.monotonic() - t0)) > 0:
                     try:

@@ -17,10 +17,10 @@ import os
 import sys
 from pathlib import Path
 
+import aiohttp
+
 # recordings and local state: .dev/ (STUDIO_DEV_DIR=.dev-demo for the anonymised demo set, see dev/demo_data.py)
 DEV_DIR = Path(os.environ.get("STUDIO_DEV_DIR") or Path(__file__).resolve().parent.parent / ".dev")
-
-import aiohttp
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "app"))
 os.environ.setdefault("STUDIO_DATA", str(DEV_DIR / "data"))
 
-import adapter_sim
+import adapter_sim  # noqa: E402 - after the sys.path and STUDIO_DATA setup above (main reads STUDIO_DATA on import)
 import ha_sim  # noqa: E402
 import haconn  # noqa: E402
 import main as studio  # noqa: E402

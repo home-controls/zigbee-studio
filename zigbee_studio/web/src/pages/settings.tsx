@@ -15,7 +15,7 @@ import {href} from "../route";
 import {getPath as get, setPath, withRemovals} from "../settingsdiff";
 import {bridge, control, devByKey} from "../store";
 import {Card, Empty, Search, Toggle} from "../ui";
-import {AdapterSettings} from "./Adapter";
+import {AdapterSettings} from "./adapter";
 
 type Settings = {config: any; schema: any; locked: Record<string, string>; restart_required: boolean};
 const SKIP = new Set(["devices", "groups", "version"]);
@@ -231,7 +231,7 @@ function Z2MSettings({section}: {section?: string}) {
                     </Card>
                 )}
                 {changed.length > 0 && (
-                    <div class="save-bar" role="region" aria-label="Unsaved changes">
+                    <section class="save-bar" aria-label="Unsaved changes">
                         <span>
                             <b>{changed.length}</b> change{changed.length === 1 ? "" : "s"}
                             {restartNeeded ? " · needs a restart to take effect" : ""}
@@ -243,7 +243,7 @@ function Z2MSettings({section}: {section?: string}) {
                         <button type="button" class="btn small primary" disabled={busy || !control.value} onClick={save}>
                             {busy ? "Saving…" : "Save"}
                         </button>
-                    </div>
+                    </section>
                 )}
             </div>
         </div>

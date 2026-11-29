@@ -508,6 +508,7 @@ export function AdapterSettings() {
                         </label>
                         <div>
                             <button
+                                type="submit"
                                 class="btn primary"
                                 disabled={busy || !host || !token || !control.value}
                                 title={control.value ? undefined : "Read-only: turn on Allow control in the add-on's configuration"}

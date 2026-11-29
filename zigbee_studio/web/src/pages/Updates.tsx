@@ -8,7 +8,7 @@ import {href} from "../route";
 import {areaOf, control, devices, stateOf} from "../store";
 import type {Dev} from "../types";
 import {Chip, Empty, Seg} from "../ui";
-import {otaCheck, otaUpdate, updateLabel, updateState, versionText} from "./DeviceMisc";
+import {otaCheck, otaUpdate, updateLabel, updateState, versionText} from "./device-misc";
 
 type Show = "all" | "available" | "updating";
 

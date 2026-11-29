@@ -295,7 +295,7 @@ async def _reply(ws, rid):
 
 def test_end_to_end_control():
     async def run():
-        fake, z, base, close = await _studio(control=True)
+        fake, _z, base, close = await _studio(control=True)
         try:
             async with aiohttp.ClientSession() as s:
                 async with s.ws_connect(base + "/ws") as ws:
@@ -330,7 +330,7 @@ def test_end_to_end_control():
 
 def test_end_to_end_read_only_sends_nothing():
     async def run():
-        fake, z, base, close = await _studio(control=False)
+        fake, _z, base, close = await _studio(control=False)
         try:
             async with aiohttp.ClientSession() as s, s.ws_connect(base + "/ws") as ws:
                 await ws.send_json({"op": "hello", "have": []})
@@ -360,7 +360,7 @@ def test_end_to_end_read_only_sends_nothing():
 
 def test_live_changes_reach_the_page():
     async def run():
-        fake, z, base, close = await _studio(control=True)
+        _fake, z, base, close = await _studio(control=True)
         try:
             async with aiohttp.ClientSession() as s, s.ws_connect(base + "/ws") as ws:
                 await ws.send_json({"op": "hello", "have": []})
@@ -382,7 +382,7 @@ def test_live_changes_reach_the_page():
 
 def test_only_ingress_may_connect():
     async def run():
-        fake, z, base, close = await _studio(control=False)
+        _fake, _z, base, close = await _studio(control=False)
         main.ALLOW.discard("127.0.0.1")
         try:
             async with aiohttp.ClientSession() as s, s.get(base + "/") as r:
@@ -512,10 +512,10 @@ def test_cluster_names_are_slim():
 
 def test_bridge_request_timeout_is_capped():
     async def run():
-        fake, z, base, close = await _studio(control=True)
+        _fake, z, _base, close = await _studio(control=True)
         seen = {}
 
-        async def spy(topic, payload, timeout=30):
+        async def spy(topic, payload, timeout=30):  # noqa: ASYNC109 - Z2M.request's signature
             seen["timeout"] = timeout
             return {"status": "ok", "data": {}}
 

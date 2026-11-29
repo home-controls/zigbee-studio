@@ -13,8 +13,8 @@ import {DeviceRow} from "../rows";
 import {areaOf, control, devByKey, devices, exposesOf, groups, stateOf} from "../store";
 import type {Group} from "../types";
 import {Card, Chip, Empty, Toggle} from "../ui";
-import {SchemaField, z2mSchema} from "./DeviceConfig";
-import {ScenesEditor} from "./DeviceMisc";
+import {SchemaField, z2mSchema} from "./device-config";
+import {ScenesEditor} from "./device-misc";
 
 export function Groups() {
     const gs = groups.value;

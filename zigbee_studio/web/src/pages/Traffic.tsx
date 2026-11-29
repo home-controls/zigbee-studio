@@ -7,7 +7,7 @@ import {matches} from "../format";
 import {Icon} from "../icons";
 import {snifferPanel} from "../store";
 import {Card, Empty, Ext, Search, Seg} from "../ui";
-import {Frames} from "./DeviceSniffer";
+import {Frames} from "./device-sniffer";
 
 const KEEP = 500;
 

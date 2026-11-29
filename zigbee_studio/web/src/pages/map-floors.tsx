@@ -525,6 +525,7 @@ function FloorView({floor, meta, cov, opts, edit, onChanged}: {floor: Floor; met
                     <canvas ref={canvas} class="floor-heat" style={{opacity: opts.opacity}} />
                     <svg
                         ref={svgRef}
+                        aria-label={`Devices and links on ${floor.name}`}
                         class={`floor-svg ${edit ? "edit" : ""} ${armed || scaling ? "aiming" : ""}`}
                         width={W}
                         height={H}

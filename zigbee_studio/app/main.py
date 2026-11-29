@@ -131,7 +131,7 @@ def sniffer_provider(token: str, found: tuple[str | None, str | None]):
             state["looked"] = time.monotonic()
             try:
                 state["base"], state["panel"] = await find_sniffer(token)
-            except Exception as e:
+            except Exception as e:  # looked for again in a minute
                 log.debug("Looking for the Zigbee Sniffer: %s", e)
         if not state["base"]:
             return None

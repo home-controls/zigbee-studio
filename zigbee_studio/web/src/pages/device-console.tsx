@@ -17,7 +17,7 @@ import {Icon} from "../icons";
 import {logs, nowS} from "../store";
 import type {Dev} from "../types";
 import {Card, Empty, Seg} from "../ui";
-import {clusterNames} from "./DeviceBind";
+import {clusterNames} from "./device-bind";
 
 let seq = 0;
 

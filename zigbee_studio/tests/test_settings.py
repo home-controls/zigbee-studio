@@ -40,7 +40,7 @@ def _hub(control: bool = True, info: dict | None = None):
     z.info = info or {}
     sent: list[tuple[str, dict]] = []
 
-    async def spy(topic, payload, timeout=30):
+    async def spy(topic, payload, timeout=30):  # noqa: ASYNC109 - Z2M.request's signature
         sent.append((topic, payload))
         return {"status": "ok", "data": {"restart_required": True}}
 

@@ -98,7 +98,7 @@ def floor_id(v: Any) -> str:
 def map_change(action: str, args: dict) -> tuple[str, str, dict | None]:
     """(method, path, body) of a floor-map change the page may make; anything else raises ValueError."""
     if not isinstance(args, dict):
-        raise ValueError("Bad map change")
+        raise ValueError("Bad map change")  # not a TypeError: the hub answers a ValueError to the page
     if action == "add_floor":
         body: dict = {"name": _name(args.get("name")), "level": _level(args.get("level", 0))}
         if args.get("width_m") is not None or args.get("height_m") is not None:

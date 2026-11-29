@@ -175,7 +175,7 @@ def test_a_refused_key_says_what_to_do():
 
         sn = Sniffer(provider)
         try:
-            with pytest.raises(SnifferError, match="0.5.12"):
+            with pytest.raises(SnifferError, match=r"0\.5\.12"):
                 await sn.get("/api/overview")
             assert "Share with Zigbee Studio" in sn.error
         finally:

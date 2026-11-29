@@ -145,7 +145,7 @@ class Z2M:
             raise ConnectionError("Not connected to Zigbee2MQTT")
         await self._ws.send_str(json.dumps({"topic": topic, "payload": payload}))
 
-    async def request(self, topic: str, payload: dict | None = None, timeout: float = REQUEST_TIMEOUT_S) -> dict:
+    async def request(self, topic: str, payload: dict | None = None, timeout: float = REQUEST_TIMEOUT_S) -> dict:  # noqa: ASYNC109 - each request's own deadline (the page may set one)
         """A bridge request (e.g. 'device/rename'); returns Zigbee2MQTT's response payload."""
         tid = f"zs-{next(self._tid)}"
         fut = asyncio.get_running_loop().create_future()

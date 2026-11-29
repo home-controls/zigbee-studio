@@ -10,15 +10,15 @@ import {Shell, Splash} from "./kit/shell";
 import {initTheme} from "./kit/theme";
 import {readOnly} from "./kit/ui";
 import {Device} from "./pages/Device";
-import {updateState} from "./pages/DeviceMisc";
 import {Devices} from "./pages/Devices";
+import {updateState} from "./pages/device-misc";
 import {Groups} from "./pages/Groups";
 import {Health} from "./pages/Health";
 import {Home} from "./pages/Home";
 import {Logs} from "./pages/Logs";
-import {MapPage} from "./pages/Map";
+import {MapPage} from "./pages/map";
 import {Pairing} from "./pages/Pairing";
-import {restartZ2M, SettingsPage} from "./pages/Settings";
+import {restartZ2M, SettingsPage} from "./pages/settings";
 import {Traffic} from "./pages/Traffic";
 import {Updates} from "./pages/Updates";
 import {go, href, route} from "./route";
@@ -224,8 +224,9 @@ function Palette() {
         close();
     };
     return (
-        <div class="palette-back" onClick={close}>
-            <div class="palette" role="dialog" aria-label="Search" onClick={(e) => e.stopPropagation()}>
+        // biome-ignore lint/a11y/noStaticElementInteractions: a click on the backdrop, outside the palette, closes it; Escape does the same from the keyboard (App's keydown)
+        <div role="presentation" class="palette-back" onClick={(e) => e.target === e.currentTarget && close()}>
+            <div class="palette" role="dialog" aria-label="Search">
                 <label class="palette-input">
                     <Icon name="search" size={18} />
                     <input
@@ -250,9 +251,25 @@ function Palette() {
                         }}
                     />
                 </label>
+                {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA in HTML allows a ul listbox of li options, and the kit styles .palette-list li */}
                 <ul class="palette-list" role="listbox">
                     {list.map((h, i) => (
-                        <li role="option" aria-selected={i === sel} class={i === sel ? "sel" : ""} onMouseEnter={() => setSel(i)} onClick={() => pick(h)}>
+                        <li
+                            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: an li may be an option of a ul listbox (ARIA in HTML)
+                            role="option"
+                            tabIndex={-1}
+                            aria-selected={i === sel}
+                            class={i === sel ? "sel" : ""}
+                            onMouseEnter={() => setSel(i)}
+                            onMouseDown={(e) => e.preventDefault()} // keeps the focus (and the arrow keys) in the search field
+                            onClick={() => pick(h)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    pick(h);
+                                }
+                            }}
+                        >
                             <Icon name={h.icon} size={18} />
                             <span class="pl-label">{h.label}</span>
                             <span class="pl-sub">{h.sub}</span>

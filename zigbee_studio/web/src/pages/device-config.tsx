@@ -2,6 +2,7 @@
 // it (the model's own, e.g. transition or color_sync, and the generic ones from Zigbee2MQTT's
 // schema: debounce, retain, filtered attributes, ...). Options go through device/options.
 
+import type {ComponentChildren} from "preact";
 import {useEffect, useState} from "preact/hooks";
 import {call, req} from "../conn";
 import {Field} from "../controls";
@@ -113,7 +114,7 @@ export function SchemaField({name, prop, value, fallback, onSet}: {name: string;
     const shown = set ? value : (fallback ?? prop.default);
     const ro = !control.value || prop.readOnly;
     const label = prop.title || title(name);
-    let input;
+    let input: ComponentChildren;
     if (prop.enum) {
         input = (
             <select

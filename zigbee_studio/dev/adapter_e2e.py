@@ -98,7 +98,7 @@ async def main():
                 check("the link shows the trouble", "token" in info["error"], info["error"])
                 _, tok = await bridge(bs, "POST", "/api/token", json={}, headers=X)
                 new = tok["token"]
-                Path(sys.argv[2]).write_text(new)
+                Path(sys.argv[2]).write_text(new)  # noqa: ASYNC240 - a one-shot test script; nothing else needs the loop meanwhile
             r = await p.op("adapter_link", host=HOST, token=new)
             check("linking again with the new token works", r["ok"])
 

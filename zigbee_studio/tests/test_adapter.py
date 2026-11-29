@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "app"))
 sys.path.insert(0, str(ROOT / "dev"))
 
-import adapter_sim
-from adapter import (
+import adapter_sim  # noqa: E402 - app/ and dev/ are on sys.path from here
+from adapter import (  # noqa: E402
     Adapter,
     AdapterError,
     allows,
@@ -25,8 +25,8 @@ from adapter import (
     check_token,
     suggested_host,
 )
-from hub import Hub
-from z2m import Z2M
+from hub import Hub  # noqa: E402
+from z2m import Z2M  # noqa: E402
 
 TOKEN = adapter_sim.TOKEN
 
@@ -83,7 +83,7 @@ def test_the_api_token_never_lets_anyone_in():
     """Zigbee Bridge 2.1.0+: the API token sets the allowed host only to one address or a range of /8 or
     narrower. Studio refuses the rest before asking, pointing at the adapter's own page."""
     for anyone in ("", "  ", "0.0.0.0/0"):
-        with pytest.raises(ValueError, match="can't let anyone connect.*adapter's own page"):
+        with pytest.raises(ValueError, match=r"can't let anyone connect.*adapter's own page"):
             check_change("allow", {"allow": anyone}, None)
     with pytest.raises(ValueError, match="can't let anyone"):
         check_change("allow", {}, None)

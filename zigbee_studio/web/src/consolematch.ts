@@ -1,4 +1,4 @@
-// Matching the dev console's requests to Zigbee2MQTT's log lines (see pages/DeviceConsole.tsx).
+// Matching the dev console's requests to Zigbee2MQTT's log lines (see pages/device-console.tsx).
 // zigbee-herdsman-converters logs a read / write / command's outcome without the device's name, and
 // Zigbee2MQTT never sends the same log line twice in a row: an answer identical to the last line
 // before the request never arrives, so once a fresh answer or failure would have come (Zigbee2MQTT

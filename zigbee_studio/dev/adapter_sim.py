@@ -14,10 +14,10 @@ import sys
 import time
 from pathlib import Path
 
+from aiohttp import web
+
 # recordings and local state: .dev/ (STUDIO_DEV_DIR=.dev-demo for the anonymised demo set, see dev/demo_data.py)
 DEV_DIR = Path(os.environ.get("STUDIO_DEV_DIR") or Path(__file__).resolve().parent.parent / ".dev")
-
-from aiohttp import web
 
 REC = DEV_DIR / "z2m_recording.jsonl"
 TOKEN = "0123456789abcdef" * 4  # the simulator's API token (dev only)

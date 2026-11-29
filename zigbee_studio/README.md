@@ -91,7 +91,7 @@ colour-blind separation and contrast on Home Assistant's light and dark cards. `
 maps devices between Zigbee2MQTT's IEEE and the Sniffer's network address and fetches answers
 again while a page shows them (not while the tab is hidden).
 
-The maps (`pages/Map*.tsx`, `mapcommon.tsx`): the mesh is a force layout (Fruchterman–Reingold)
+The maps (`pages/map*.tsx`, `mapcommon.tsx`): the mesh is a force layout (Fruchterman–Reingold)
 kept as fractions of the panel, so a resize doesn't move anything. By floor, each Home Assistant
 floor is a band (busier floors taller), each room an anchor across it; devices repel only near
 neighbours on their own floor, and only links within a floor pull (links between floors would
@@ -101,10 +101,10 @@ until hovered. The floor maps compute coverage in the page from the Sniffer's fi
 grid the browser smooths; one hue from light (weak) to dark (strong), with its own steps in dark
 mode (more = lighter), and link costs as good / fair / poor / bad in words beside the colours.
 
-Settings (`pages/Settings.tsx`) draws Zigbee2MQTT's settings schema: enums as lists, booleans as
+Settings (`pages/settings.tsx`) draws Zigbee2MQTT's settings schema: enums as lists, booleans as
 switches, numbers and text as fields, lists of choices as chips, other lists one per line, and
 anything else (objects with free keys, oneOf) as checked JSON. The dev console
-(`pages/DeviceConsole.tsx`) sends `read` / `write` / `command` through the device's `/set`;
+(`pages/device-console.tsx`) sends `read` / `write` / `command` through the device's `/set`;
 zigbee-herdsman-converters logs the outcome without the device's name ("Read result of
 '<cluster>': {...}", "Wrote ...", "Invoked '<cluster>.<command>'", or Zigbee2MQTT's "Publish 'set'
 '<key>' to '<device>' failed: ..."), so each request takes the first matching log line after it

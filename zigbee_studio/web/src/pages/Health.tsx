@@ -7,9 +7,9 @@ import {Icon} from "../icons";
 import {href} from "../route";
 import {availOf, bridge, control, counts, devByKey, devices, events, health, snifferCounts, snifferOf, stateOf} from "../store";
 import {Card, Chip, Empty, HEALTH_TONE, KV, Lqi, Stat} from "../ui";
-import {AdapterStat} from "./Adapter";
+import {AdapterStat} from "./adapter";
 import {lastHeard} from "./Devices";
-import {SnifferFindings, SnifferIncidents, SnifferTraffic} from "./HealthSniffer";
+import {SnifferFindings, SnifferIncidents, SnifferTraffic} from "./health-sniffer";
 
 export function Health() {
     const b = bridge.value;

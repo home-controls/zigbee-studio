@@ -9,7 +9,7 @@ import {href} from "../route";
 import {nwkHex, RANGES, type Range, SERIES, useSniffer} from "../sniffer";
 import {devices, snifferPanel} from "../store";
 import {Card, Chip, Ext, Seg} from "../ui";
-import {Incidents} from "./DeviceSniffer";
+import {Incidents} from "./device-sniffer";
 
 export function SnifferTraffic() {
     const [range, setRange] = useState<Range>("24h");

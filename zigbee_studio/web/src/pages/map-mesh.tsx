@@ -224,7 +224,7 @@ function bestLinks(links: Link[], shown: Set<string>): Set<Link> {
     const keep = new Set<Link>();
     for (const ls of per.values()) {
         ls.sort((x, y) => (worstCost(x[2], x[3]) || 9) - (worstCost(y[2], y[3]) || 9));
-        ls.slice(0, 3).forEach((l) => keep.add(l));
+        for (const l of ls.slice(0, 3)) keep.add(l);
     }
     return keep;
 }
@@ -514,6 +514,7 @@ export function MeshMap() {
                             height={H}
                             viewBox={`0 0 ${W} ${H}`}
                             class="mesh"
+                            aria-label="The mesh: devices and the links the Sniffer heard between them"
                             onPointerMove={onMove}
                             onPointerUp={onUp}
                             onPointerCancel={() => {
