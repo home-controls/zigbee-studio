@@ -162,9 +162,10 @@ The page is at http://127.0.0.1:8098/ (`npm run dev` in `web/` proxies `/ws` the
 reload). `--live` reaches Zigbee2MQTT through Home Assistant's ingress with a fresh ingress
 session, as the Zigbee2MQTT panel does. Recordings land in `.dev/` (ignored by git).
 
-Tests: `uv run --python 3.12 --with pytest --with aiohttp==3.10.10 --with pyyaml python -m pytest -q tests`
-(pin aiohttp to the add-on's version: 3.10 lacks APIs newer versions have), and the page's
-logic with `cd web && npm test`: Node's own test runner and type stripping, no extra packages
+Tests, with the locked libraries CI installs (the add-on's own aiohttp: 3.10 lacks APIs newer
+versions have):
+`uv run --python 3.12 --with-requirements requirements.lock --with-requirements tests/requirements.lock python -m pytest -q`,
+and the page's logic with `cd web && npm test`: Node's own test runner and type stripping, no extra packages
 (`tests/run.mjs` lets Node find `./format` as `./format.ts`). What's tested there lives in plain
 `.ts` modules without JSX: `consolematch.ts` (the dev console's answers from the log),
 `settingsdiff.ts` (a settings draft as an options change), `exposes.ts` (sections, a group's
