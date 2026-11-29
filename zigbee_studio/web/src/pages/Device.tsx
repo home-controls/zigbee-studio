@@ -32,10 +32,10 @@ import {
 import type {Dev, Expose} from "../types";
 import {Card, Chip, Empty, Ext, HEALTH_TONE, KV, Lqi} from "../ui";
 import {AdapterTab} from "./adapter";
+import {ConsoleTab} from "./ConsoleTab";
 import {lastHeard} from "./Devices";
 import {BindTab, ReportingTab} from "./device-bind";
 import {OptionsCard} from "./device-config";
-import {ConsoleTab} from "./device-console";
 import {FirmwareTab, ScenesTab, updateState} from "./device-misc";
 import {SnifferTab} from "./device-sniffer";
 

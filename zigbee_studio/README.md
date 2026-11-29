@@ -101,10 +101,10 @@ until hovered. The floor maps compute coverage in the page from the Sniffer's fi
 grid the browser smooths; one hue from light (weak) to dark (strong), with its own steps in dark
 mode (more = lighter), and link costs as good / fair / poor / bad in words beside the colours.
 
-Settings (`pages/settings.tsx`) draws Zigbee2MQTT's settings schema: enums as lists, booleans as
+Settings (`pages/SettingsPage.tsx`) draws Zigbee2MQTT's settings schema: enums as lists, booleans as
 switches, numbers and text as fields, lists of choices as chips, other lists one per line, and
 anything else (objects with free keys, oneOf) as checked JSON. The dev console
-(`pages/device-console.tsx`) sends `read` / `write` / `command` through the device's `/set`;
+(`pages/ConsoleTab.tsx`) sends `read` / `write` / `command` through the device's `/set`;
 zigbee-herdsman-converters logs the outcome without the device's name ("Read result of
 '<cluster>': {...}", "Wrote ...", "Invoked '<cluster>.<command>'", or Zigbee2MQTT's "Publish 'set'
 '<key>' to '<device>' failed: ..."), so each request takes the first matching log line after it

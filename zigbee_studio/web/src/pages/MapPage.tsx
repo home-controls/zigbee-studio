@@ -3,8 +3,8 @@
 
 import {snifferPanel} from "../store";
 import {Ext, Seg} from "../ui";
-import {FloorMaps} from "./map-floors";
-import {MeshMap} from "./map-mesh";
+import {FloorMaps} from "./FloorMaps";
+import {MeshMap} from "./MeshMap";
 
 export function MapPage({view, floor}: {view?: string; floor?: string}) {
     const v = view === "floors" ? "floors" : "mesh";
