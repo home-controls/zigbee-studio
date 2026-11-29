@@ -27,10 +27,13 @@ async def main() -> None:
     limit = int(sys.argv[1]) if len(sys.argv) > 1 else 12
     OUT.mkdir(parents=True, exist_ok=True)
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120)) as s:
-        sess, info = await ha_ws_call(s, [
-            {"type": "supervisor/api", "endpoint": "/ingress/session", "method": "post"},
-            {"type": "supervisor/api", "endpoint": f"/addons/{SLUG}/info", "method": "get"},
-        ])
+        sess, info = await ha_ws_call(
+            s,
+            [
+                {"type": "supervisor/api", "endpoint": "/ingress/session", "method": "post"},
+                {"type": "supervisor/api", "endpoint": f"/addons/{SLUG}/info", "method": "get"},
+            ],
+        )
         base = ha_url() + info["ingress_entry"].rstrip("/")
         cookies = {"ingress_session": sess["session"]}
 
@@ -44,8 +47,7 @@ async def main() -> None:
                 print(f"{path}: {len(body) / 1024:.1f} KiB")
                 return json.loads(body)
 
-        for p in ("/api/status", "/api/overview", "/api/overview?range=7d", "/api/devices", "/api/mesh",
-                  "/api/live?decode=1", "/api/map"):
+        for p in ("/api/status", "/api/overview", "/api/overview?range=7d", "/api/devices", "/api/mesh", "/api/live?decode=1", "/api/map"):
             await get(p)
         devs = json.loads((OUT / fname("/api/devices")).read_text()) if (OUT / fname("/api/devices")).exists() else None
         rows = devs.get("devices", devs) if isinstance(devs, dict) else (devs or [])

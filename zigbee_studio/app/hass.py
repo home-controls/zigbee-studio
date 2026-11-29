@@ -10,7 +10,8 @@ import asyncio
 import itertools
 import logging
 import re
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 import aiohttp
 
@@ -171,10 +172,12 @@ class HomeAssistant:
         entities = await call({"type": "config/entity_registry/list"})
         self.floors = sorted(
             ({"id": f["floor_id"], "name": f.get("name"), "level": f.get("level"), "icon": f.get("icon")} for f in floors or []),
-            key=lambda f: (f["level"] is None, -(f["level"] or 0), f["name"] or ""))  # top floor first
+            key=lambda f: (f["level"] is None, -(f["level"] or 0), f["name"] or ""),
+        )  # top floor first
         self.areas = sorted(
             ({"id": a["area_id"], "name": a.get("name"), "floor": a.get("floor_id"), "icon": a.get("icon")} for a in areas or []),
-            key=lambda a: (a["name"] or "").lower())
+            key=lambda a: (a["name"] or "").lower(),
+        )
         dev = {}
         for d in devices or []:
             for parts in d.get("identifiers") or []:
@@ -189,8 +192,7 @@ class HomeAssistant:
                     dev[key] = {"area": d.get("area_id"), "id": d.get("id"), "ha_name": d.get("name_by_user")}
         self.dev = dev
         self._sniffer_entities = {
-            e["entity_id"]: m.group(1).lower()
-            for e in entities or [] if e.get("platform") == "mqtt" and (m := SNIFFER_UID.match(e.get("unique_id") or ""))
+            e["entity_id"]: m.group(1).lower() for e in entities or [] if e.get("platform") == "mqtt" and (m := SNIFFER_UID.match(e.get("unique_id") or ""))
         }
         self._emit("rooms")
 

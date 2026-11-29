@@ -10,11 +10,11 @@ from aiohttp import web
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 
-import adapter as adapter_mod  # noqa: E402
-import hass  # noqa: E402
-import main  # noqa: E402
-from hub import Hub  # noqa: E402
-from z2m import Z2M  # noqa: E402
+import adapter as adapter_mod
+import hass
+import main
+from hub import Hub
+from z2m import Z2M
 
 
 async def _get(hub: Hub) -> dict:
@@ -35,8 +35,7 @@ def _hub(adapter_file: Path) -> Hub:
     async def z2m_provider():
         return "ws://127.0.0.1:1/api", {}
 
-    return Hub(Z2M(z2m_provider, read_only=True), hass.HomeAssistant(None), main.VERSION, False,
-               adapter=adapter_mod.Adapter(adapter_file))
+    return Hub(Z2M(z2m_provider, read_only=True), hass.HomeAssistant(None), main.VERSION, False, adapter=adapter_mod.Adapter(adapter_file))
 
 
 def test_family_gives_the_bridge_page_but_never_its_token(tmp_path):

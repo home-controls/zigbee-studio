@@ -43,6 +43,7 @@ def _hub(control: bool = True, info: dict | None = None):
     async def spy(topic, payload, timeout=30):
         sent.append((topic, payload))
         return {"status": "ok", "data": {"restart_required": True}}
+
     z.request = spy
     return Hub(z, hass.HomeAssistant(None), main.VERSION, control), sent
 
@@ -56,6 +57,7 @@ def test_options_are_checked_before_they_are_sent():
             with pytest.raises(ValueError):
                 await hub.op({"op": "req", "topic": "options", "payload": {"options": bad}})
         assert len(sent) == 1
+
     asyncio.run(run())
 
 
@@ -68,26 +70,34 @@ def test_code_and_adapter_actions_are_never_sent():
         for topic in ("restart", "backup", "health_check", "coordinator_check", "touchlink/scan"):
             await hub.op({"op": "req", "topic": topic, "payload": {}})
         assert [t for t, _ in sent] == ["restart", "backup", "health_check", "coordinator_check", "touchlink/scan"]
+
     asyncio.run(run())
 
 
 def test_the_settings_page_gets_values_schema_and_locks_even_read_only():
     async def run():
-        hub, sent = _hub(control=False, info={"config": {"advanced": {"log_level": "info"}}, "restart_required": True,
-                                              "config_schema": {"properties": {"advanced": {}}}})
+        hub, sent = _hub(
+            control=False, info={"config": {"advanced": {"log_level": "info"}}, "restart_required": True, "config_schema": {"properties": {"advanced": {}}}}
+        )
         d = await hub.op({"op": "settings"})
         assert d["config"]["advanced"]["log_level"] == "info" and d["restart_required"] is True
         assert "advanced.channel" in d["locked"] and d["schema"]["properties"]
         with pytest.raises(PermissionError):
             await hub.op({"op": "req", "topic": "restart", "payload": {}})
         assert sent == []
+
     asyncio.run(run())
 
 
 def test_a_groups_own_options_come_from_the_configuration():
     async def run():
-        hub, _ = _hub(control=False, info={"config": {"groups": {
-            "2": {"friendly_name": "Master Accents Group", "retain": True, "off_state": "last_member_state", "devices": ["0x01"]}}}})
+        hub, _ = _hub(
+            control=False,
+            info={
+                "config": {"groups": {"2": {"friendly_name": "Master Accents Group", "retain": True, "off_state": "last_member_state", "devices": ["0x01"]}}}
+            },
+        )
         assert await hub.op({"op": "group_options", "group": 2}) == {"retain": True, "off_state": "last_member_state"}
         assert await hub.op({"op": "group_options", "group": 9}) == {}
+
     asyncio.run(run())

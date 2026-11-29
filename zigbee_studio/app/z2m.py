@@ -14,7 +14,8 @@ import logging
 import re
 import time
 from collections import deque
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 import aiohttp
 
@@ -38,7 +39,7 @@ def split_ns(message: str, namespace: str | None) -> tuple[str, str]:
     if namespace:
         return namespace, message.removeprefix(f"{namespace}: ")
     m = NS_PREFIX.match(message)
-    return (m.group(1), message[m.end():]) if m else ("", message)
+    return (m.group(1), message[m.end() :]) if m else ("", message)
 
 
 def changed(old: dict | None, new: dict) -> dict:

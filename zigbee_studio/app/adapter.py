@@ -80,8 +80,10 @@ def check_read(path: Any, query: Any) -> tuple[str, dict]:
 # Stick Bridge (then Zigbee Bridge) 2.1.0+: what its API token may set radio 1's allowed host to
 MIN_PREFIX = 8
 GIVE_RULE = "Give one address like 192.168.1.50, or a range like 192.168.1.0/24"
-ANYONE = ("Zigbee Studio can't let anyone connect to the adapter: give one address or a range of /8 or narrower "
-          "(like 192.168.1.0/24), or set \"anyone\" on the adapter's own page")
+ANYONE = (
+    "Zigbee Studio can't let anyone connect to the adapter: give one address or a range of /8 or narrower "
+    '(like 192.168.1.0/24), or set "anyone" on the adapter\'s own page'
+)
 
 
 def allows(rule: str, ip: str) -> bool:
@@ -112,16 +114,17 @@ def check_change(action: Any, args: Any, status: dict | None) -> tuple[str, dict
         except ValueError as e:
             raise ValueError(GIVE_RULE) from e
         if net.prefixlen < MIN_PREFIX:
-            raise ValueError(ANYONE if net.prefixlen == 0 else
-                             f"A /{net.prefixlen} range is wider than the adapter lets Zigbee Studio set (/{MIN_PREFIX} "
-                             "or narrower, like 192.168.1.0/24): set wider ranges on the adapter's own page")
-        client = ((status or {}).get("client") or {})
+            raise ValueError(
+                ANYONE
+                if net.prefixlen == 0
+                else f"A /{net.prefixlen} range is wider than the adapter lets Zigbee Studio set (/{MIN_PREFIX} "
+                "or narrower, like 192.168.1.0/24): set wider ranges on the adapter's own page"
+            )
+        client = (status or {}).get("client") or {}
         if client.get("connected") and client.get("ip") and not allows(rule, client["ip"]):
-            raise ValueError(f"That would shut out Zigbee2MQTT, connected now from {client['ip']}: "
-                             "Zigbee Studio won't cut Zigbee2MQTT off from its adapter")
+            raise ValueError(f"That would shut out Zigbee2MQTT, connected now from {client['ip']}: Zigbee Studio won't cut Zigbee2MQTT off from its adapter")
         return "/api/config", {"allow": rule}
-    raise ValueError("Not an adapter change Zigbee Studio makes (network, port, baud and firmware are on the "
-                     "adapter's own page)")
+    raise ValueError("Not an adapter change Zigbee Studio makes (network, port, baud and firmware are on the adapter's own page)")
 
 
 class Adapter:
@@ -162,8 +165,7 @@ class Adapter:
 
     def info(self, z2m_config: dict | None = None) -> dict:
         """For the page: never the token."""
-        return {"linked": self.linked, "host": self.host, "suggested": suggested_host(z2m_config),
-                "error": self.error, "ok_at": round(self.ok_at) or None}
+        return {"linked": self.linked, "host": self.host, "suggested": suggested_host(z2m_config), "error": self.error, "ok_at": round(self.ok_at) or None}
 
     async def link(self, host: Any, token: Any) -> dict:
         h, t = check_host(host), check_token(token)
@@ -222,8 +224,7 @@ class Adapter:
         finally:
             self.cache.clear()
 
-    async def _request(self, method: str, path: str, *, params: dict | None = None, json: Any = None,
-                       host: str | None = None, token: str | None = None) -> Any:
+    async def _request(self, method: str, path: str, *, params: dict | None = None, json: Any = None, host: str | None = None, token: str | None = None) -> Any:
         host, token = host or self.host, token or self.token
         if not host or not token:
             raise LookupError("No network adapter linked: link it under Settings, Network adapter")
@@ -231,16 +232,14 @@ class Adapter:
             # fail fast while it reboots or is unplugged: the page shows that instead of waiting
             self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8, connect=3))
         try:
-            async with self.session.request(method, f"http://{host}{path}", params=params, json=json,
-                                            headers={"Authorization": f"Bearer {token}"}) as r:
+            async with self.session.request(method, f"http://{host}{path}", params=params, json=json, headers={"Authorization": f"Bearer {token}"}) as r:
                 try:
                     body = await r.json(content_type=None)
                 except (ValueError, aiohttp.ContentTypeError):
                     body = None
                 err = body.get("error") if isinstance(body, dict) else None
                 if r.status == 401:
-                    raise AdapterError("The adapter refused Zigbee Studio's token: make a new one on the adapter's page "
-                                       "(Settings, API access) and link again")
+                    raise AdapterError("The adapter refused Zigbee Studio's token: make a new one on the adapter's page (Settings, API access) and link again")
                 if r.status == 403 and err == "setup required":
                     raise AdapterError("The adapter isn't set up yet: open its page and create its admin password")
                 if r.status == 400 or (r.status == 403 and err and method != "GET"):

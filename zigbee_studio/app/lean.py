@@ -79,8 +79,11 @@ def clusters(definitions: dict | None, ieee: str | None = None) -> dict:
     defs = definitions or {}
 
     def slim(cs: dict) -> dict:
-        return {name: {"id": c.get("ID"), "attributes": sorted((c.get("attributes") or {}).keys()),
-                       "commands": sorted((c.get("commands") or {}).keys())} for name, c in (cs or {}).items()}
+        return {
+            name: {"id": c.get("ID"), "attributes": sorted((c.get("attributes") or {}).keys()), "commands": sorted((c.get("commands") or {}).keys())}
+            for name, c in (cs or {}).items()
+        }
+
     out = {"clusters": slim(defs.get("clusters") or {})}
     if ieee:
         out["custom"] = slim((defs.get("custom_clusters") or {}).get(ieee) or {})
@@ -112,8 +115,7 @@ def bridge(z) -> dict:
         "commit": info.get("commit"),
         "herdsman": (info.get("zigbee_herdsman") or {}).get("version"),
         "zhc": (info.get("zigbee_herdsman_converters") or {}).get("version"),
-        "coordinator": {"type": coord.get("type"), "ieee": coord.get("ieee_address"),
-                        "revision": meta.get("revision") or meta.get("version")},
+        "coordinator": {"type": coord.get("type"), "ieee": coord.get("ieee_address"), "revision": meta.get("revision") or meta.get("version")},
         "network": info.get("network") or {},
         "permit_join": bool(info.get("permit_join")),
         "permit_join_end": info.get("permit_join_end"),
@@ -136,8 +138,12 @@ def health(h: dict | None) -> dict | None:
         return None
     devs = {}
     for ieee, d in (h.get("devices") or {}).items():
-        devs[ieee] = {"mps": d.get("messages_per_sec"), "msgs": d.get("messages"),
-                      "leaves": d.get("leave_count"), "nwk_changes": d.get("network_address_changes")}
+        devs[ieee] = {
+            "mps": d.get("messages_per_sec"),
+            "msgs": d.get("messages"),
+            "leaves": d.get("leave_count"),
+            "nwk_changes": d.get("network_address_changes"),
+        }
     return {
         "healthy": h.get("healthy"),
         "response_time": h.get("response_time"),

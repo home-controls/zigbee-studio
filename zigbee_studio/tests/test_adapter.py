@@ -144,8 +144,7 @@ def test_link_read_change_and_unlink(tmp_path):
             assert (await a.get("status"))["client"]["allowed"] == "172.30.33.0/24"  # cache dropped after a change
             # the bridge's own refusal reaches the page as it is, and doesn't mark the link broken
             bridge_says = "The API token can only set radio 1's allowed host"
-            for body in ({"allow": ""}, {"allow": "0.0.0.0/0"}, {"allow": "10.0.0.0/7"},
-                         {"allow": "172.30.33.5", "tcp_port": 6639}, {"hostname": "x"}):
+            for body in ({"allow": ""}, {"allow": "0.0.0.0/0"}, {"allow": "10.0.0.0/7"}, {"allow": "172.30.33.5", "tcp_port": 6639}, {"hostname": "x"}):
                 with pytest.raises(ValueError, match=bridge_says):
                     await a._request("POST", "/api/config", json=body)
             assert a.info()["error"] == "" and a.linked
@@ -157,6 +156,7 @@ def test_link_read_change_and_unlink(tmp_path):
         finally:
             await a.close()
             await runner.cleanup()
+
     asyncio.run(run())
 
 
@@ -172,6 +172,7 @@ def test_unreachable_adapter_says_so(tmp_path):
             assert not a.info()["error"].rstrip().endswith(":")  # the cause is named, never left blank
         finally:
             await a.close()
+
     asyncio.run(run())
 
 
@@ -208,4 +209,5 @@ def test_hub_ops_respect_read_only(tmp_path):
         finally:
             await a.close()
             await runner.cleanup()
+
     asyncio.run(run())

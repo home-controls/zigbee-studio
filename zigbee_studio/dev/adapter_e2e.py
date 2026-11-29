@@ -62,8 +62,7 @@ async def main():
         if True:  # keeps the steps below at one indent
             p = Page(ws)
             await p.start()
-            check("snapshot carries the adapter link, never a token", "adp" in p.snap and "token" not in json.dumps(p.snap["adp"]),
-                  p.snap.get("adp"))
+            check("snapshot carries the adapter link, never a token", "adp" in p.snap and "token" not in json.dumps(p.snap["adp"]), p.snap.get("adp"))
             await p.op("adapter_unlink")
 
             r = await p.op("adapter_link", host="192.0.2.1", token=TOKEN)

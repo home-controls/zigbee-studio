@@ -16,6 +16,7 @@ import asyncio
 import os
 import sys
 from pathlib import Path
+
 # recordings and local state: .dev/ (STUDIO_DEV_DIR=.dev-demo for the anonymised demo set, see dev/demo_data.py)
 DEV_DIR = Path(os.environ.get("STUDIO_DEV_DIR") or Path(__file__).resolve().parent.parent / ".dev")
 
@@ -35,7 +36,6 @@ import sniffer as sniffer_mod  # noqa: E402
 import sniffer_sim  # noqa: E402
 import z2m_sim  # noqa: E402
 
-
 SNIFFER_SLUG = os.environ.get("ZIGBEE_SNIFFER_SLUG", "local_zigbee_sniffer")  # the installed Sniffer's add-on ID
 
 
@@ -46,14 +46,17 @@ def ingress_sniffer():
 
     async def provider():
         import time
+
         if cache["v"] is None or time.monotonic() - cache["at"] > 600:
             async with aiohttp.ClientSession() as s:
-                sess, info = await haconn.ha_ws_call(s, [
-                    {"type": "supervisor/api", "endpoint": "/ingress/session", "method": "post"},
-                    {"type": "supervisor/api", "endpoint": f"/addons/{SNIFFER_SLUG}/info", "method": "get"},
-                ])
-            cache["v"] = (haconn.ha_url() + info["ingress_entry"].rstrip("/"),
-                          {"Cookie": f"ingress_session={sess['session']}"})
+                sess, info = await haconn.ha_ws_call(
+                    s,
+                    [
+                        {"type": "supervisor/api", "endpoint": "/ingress/session", "method": "post"},
+                        {"type": "supervisor/api", "endpoint": f"/addons/{SNIFFER_SLUG}/info", "method": "get"},
+                    ],
+                )
+            cache["v"] = (haconn.ha_url() + info["ingress_entry"].rstrip("/"), {"Cookie": f"ingress_session={sess['session']}"})
             cache["at"] = time.monotonic()
         return cache["v"]
 
@@ -87,15 +90,24 @@ async def run(args) -> None:
 
         control = not args.read_only
     else:
+
         async def z2m_provider() -> tuple[str, dict]:
             async with aiohttp.ClientSession() as s:
                 return await haconn.z2m_via_ingress(s)
 
         control = False  # the real network is only ever watched from a workstation
         sniffer_provider = ingress_sniffer() if haconn.ha_url() else None
-    await studio.serve(z2m_provider, ha_provider, control, "/45df7312_zigbee2mqtt", port=args.port, bind="127.0.0.1",
-                       static_root=Path(args.static) if args.static else studio.STATIC,
-                       sniffer_provider=sniffer_provider, sniffer_panel="/" + SNIFFER_SLUG)
+    await studio.serve(
+        z2m_provider,
+        ha_provider,
+        control,
+        "/45df7312_zigbee2mqtt",
+        port=args.port,
+        bind="127.0.0.1",
+        static_root=Path(args.static) if args.static else studio.STATIC,
+        sniffer_provider=sniffer_provider,
+        sniffer_panel="/" + SNIFFER_SLUG,
+    )
 
 
 if __name__ == "__main__":
