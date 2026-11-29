@@ -122,7 +122,9 @@ CI (`.github/workflows/ci.yml`) has these jobs:
 | `repo` | `Repository: version, lint, workflows, privacy` | `tools/release_info.py`, Ruff, zizmor, the privacy check |
 
 The release workflow (`.github/workflows/release.yml`) runs on a `v<version>` tag: it runs CI, builds and publishes the
-images, then moves main to the tag.
+images, then moves main to the tag. main otherwise takes changes only through pull requests that pass CI (the `main`
+ruleset); the release moves it with the release deploy key, the ruleset's only bypass, kept as a secret of the
+`release` environment, which only `v*` tags can use.
 
 Locally, from the repository root (Python 3.12 through [uv](https://docs.astral.sh/uv/)):
 
