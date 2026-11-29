@@ -41,17 +41,34 @@ _MQTT = "how Zigbee2MQTT reaches MQTT and where Home Assistant and the Zigbee Sn
 _FRONTEND = "how Home Assistant and Zigbee Studio reach Zigbee2MQTT"
 _HA = "Home Assistant's Zigbee devices and entities depend on it"
 LOCKED = {
-    "advanced.channel": _NETWORK, "advanced.pan_id": _NETWORK, "advanced.ext_pan_id": _NETWORK,
+    "advanced.channel": _NETWORK,
+    "advanced.pan_id": _NETWORK,
+    "advanced.ext_pan_id": _NETWORK,
     "advanced.network_key": _NETWORK,
     "advanced.enable_external_js": "turning it off unloads your external converters and extensions",
-    "serial.port": _ADAPTER, "serial.adapter": _ADAPTER, "serial.baudrate": _ADAPTER, "serial.rtscts": _ADAPTER,
-    "mqtt.server": _MQTT, "mqtt.base_topic": _MQTT, "mqtt.user": _MQTT, "mqtt.password": _MQTT, "mqtt.ca": _MQTT,
-    "mqtt.key": _MQTT, "mqtt.cert": _MQTT,
-    "frontend.enabled": _FRONTEND, "frontend.port": _FRONTEND, "frontend.host": _FRONTEND,
-    "frontend.auth_token": _FRONTEND, "frontend.ssl_cert": _FRONTEND, "frontend.ssl_key": _FRONTEND,
+    "serial.port": _ADAPTER,
+    "serial.adapter": _ADAPTER,
+    "serial.baudrate": _ADAPTER,
+    "serial.rtscts": _ADAPTER,
+    "mqtt.server": _MQTT,
+    "mqtt.base_topic": _MQTT,
+    "mqtt.user": _MQTT,
+    "mqtt.password": _MQTT,
+    "mqtt.ca": _MQTT,
+    "mqtt.key": _MQTT,
+    "mqtt.cert": _MQTT,
+    "frontend.enabled": _FRONTEND,
+    "frontend.port": _FRONTEND,
+    "frontend.host": _FRONTEND,
+    "frontend.auth_token": _FRONTEND,
+    "frontend.ssl_cert": _FRONTEND,
+    "frontend.ssl_key": _FRONTEND,
     "frontend.base_url": _FRONTEND,
-    "homeassistant.enabled": _HA, "homeassistant.discovery_topic": _HA, "homeassistant.status_topic": _HA,
-    "devices": "each device's own settings: on its page", "groups": "each group's own settings: on the Groups page",
+    "homeassistant.enabled": _HA,
+    "homeassistant.discovery_topic": _HA,
+    "homeassistant.status_topic": _HA,
+    "devices": "each device's own settings: on its page",
+    "groups": "each group's own settings: on the Groups page",
     "version": "the settings file's format",
 }
 # requests that run code in Zigbee2MQTT or reach into the adapter: never sent from a page
@@ -66,7 +83,7 @@ def touches_locked(options: Any, path: str = "") -> list[str]:
     hits = []
     for k, v in options.items():
         here = f"{path}.{k}" if path else str(k)
-        if here in LOCKED or any(lk.startswith(here + ".") for lk in LOCKED) and not isinstance(v, dict):
+        if here in LOCKED or (any(lk.startswith(here + ".") for lk in LOCKED) and not isinstance(v, dict)):
             hits.append(here)
         elif isinstance(v, dict):
             hits += touches_locked(v, here)
@@ -103,8 +120,7 @@ class Client:
 
 
 class Hub:
-    def __init__(self, z2m, ha, version: str, control: bool, windfront: str | None = None, sniffer=None,
-                 sniffer_panel=None, adapter=None) -> None:
+    def __init__(self, z2m, ha, version: str, control: bool, windfront: str | None = None, sniffer=None, sniffer_panel=None, adapter=None) -> None:
         self.z2m = z2m
         self.adapter = adapter
         self.ha = ha
@@ -115,9 +131,16 @@ class Hub:
         self.windfront = windfront
         self.clients: set[Client] = set()
         self.stats = {"pages": 0, "sent": 0}
+        self._tasks: set[asyncio.Task] = set()  # running background tasks (the loop holds only weak references)
         z2m.listen(self._on_z2m)
         if ha is not None:
             ha.listen(self._on_ha)
+
+    def _spawn(self, coro) -> None:
+        """Run `coro` in the background, keeping a reference until it finishes."""
+        task = asyncio.ensure_future(coro)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     def panel(self) -> str | None:
         """The Sniffer's panel path: a string, or a callable when it is looked up as it comes and goes
@@ -135,7 +158,7 @@ class Hub:
             if not c.push(text):
                 log.warning("A page fell %d messages behind; closing it", QUEUE_MAX)
                 self.clients.discard(c)
-                asyncio.ensure_future(c.ws.close())
+                self._spawn(c.ws.close())
         self.stats["sent"] += 1
 
     def _on_z2m(self, kind: str, *args: Any) -> None:
@@ -226,7 +249,7 @@ class Hub:
                 hello = json.loads(first.data)
                 if hello.get("op") == "hello":
                     client.have = {h for h in hello.get("have") or [] if isinstance(h, str)}
-        except (asyncio.TimeoutError, ValueError):
+        except (TimeoutError, ValueError):
             pass
         snap = dumps(self.snapshot(client.have))
         client.have.update(lean.devices(self.z2m.devices)[1])
@@ -242,7 +265,7 @@ class Hub:
                     req = json.loads(msg.data)
                 except ValueError:
                     continue
-                asyncio.create_task(self._answer(client, req))
+                self._spawn(self._answer(client, req))
         except (ConnectionError, RuntimeError):
             pass
         finally:
@@ -258,7 +281,7 @@ class Hub:
             reply = {"t": "r", "id": rid, "ok": True, "d": data}
         except PermissionError as e:
             reply = {"t": "r", "id": rid, "ok": False, "e": str(e), "ro": True}
-        except (LookupError, ValueError, ConnectionError, asyncio.TimeoutError, SnifferError, AdapterError) as e:
+        except (TimeoutError, LookupError, ValueError, ConnectionError, SnifferError, AdapterError) as e:
             reply = {"t": "r", "id": rid, "ok": False, "e": str(e) or type(e).__name__}
         except Exception as e:
             log.exception("op %s failed", req.get("op"))
@@ -282,8 +305,12 @@ class Hub:
             return (z.info or {}).get("config") or {}
         if op == "settings":  # Zigbee2MQTT's settings page: values, schema, what Studio won't change
             info = z.info or {}
-            return {"config": info.get("config") or {}, "schema": info.get("config_schema") or {},
-                    "locked": LOCKED, "restart_required": bool(info.get("restart_required"))}
+            return {
+                "config": info.get("config") or {},
+                "schema": info.get("config_schema") or {},
+                "locked": LOCKED,
+                "restart_required": bool(info.get("restart_required")),
+            }
         if op == "clusters":
             return lean.clusters(z.definitions, req.get("key"))
         if op == "logs":
@@ -329,14 +356,14 @@ class Hub:
                     raise ValueError("Nothing to change")
                 hits = touches_locked(options)
                 if hits:
-                    raise ValueError(f"{hits[0]} can't be changed from Zigbee Studio: "
-                                     f"{LOCKED.get(hits[0]) or 'it holds settings Studio leaves alone'}")
+                    raise ValueError(f"{hits[0]} can't be changed from Zigbee Studio: {LOCKED.get(hits[0]) or 'it holds settings Studio leaves alone'}")
             timeout = min(max(float(req.get("timeout") or 30), 1.0), 4 * 3600.0)  # an OTA update answers when done
             res = await z.request(topic, req.get("payload") or {}, timeout=timeout)
             if res.get("status") == "error":
                 raise ValueError(res.get("error") or "Zigbee2MQTT refused it")
             return res.get("data")
         raise ValueError(f"Unknown op {op!r}")
+
     async def _adapter_op(self, op: str, req: dict) -> Any:
         """The network adapter: reading is allowed without control; linking and changes need it."""
         a = self.adapter

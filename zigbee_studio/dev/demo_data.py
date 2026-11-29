@@ -51,6 +51,7 @@ def ieee_faker():
         real = (m.group(1) + m.group(2)).lower()
         tail = hashlib.blake2s(real.encode(), key=salt, digest_size=5).hexdigest()
         return f"0x{m.group(1).lower()}{tail}"
+
     return fake
 
 

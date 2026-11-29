@@ -27,18 +27,32 @@ import z2m as z2m_mod  # noqa: E402
 from hub import Hub  # noqa: E402
 from z2m import Z2M  # noqa: E402
 
-LIGHT_EXPOSES = [{"type": "light", "features": [
-    {"type": "binary", "name": "state", "property": "state", "access": 7, "value_on": "ON", "value_off": "OFF"},
-    {"type": "numeric", "name": "brightness", "property": "brightness", "access": 7, "value_min": 0, "value_max": 254}]},
-    {"type": "numeric", "name": "linkquality", "property": "linkquality", "access": 1}]
+LIGHT_EXPOSES = [
+    {
+        "type": "light",
+        "features": [
+            {"type": "binary", "name": "state", "property": "state", "access": 7, "value_on": "ON", "value_off": "OFF"},
+            {"type": "numeric", "name": "brightness", "property": "brightness", "access": 7, "value_min": 0, "value_max": 254},
+        ],
+    },
+    {"type": "numeric", "name": "linkquality", "property": "linkquality", "access": 1},
+]
 SENSOR_EXPOSES = [{"type": "binary", "name": "contact", "property": "contact", "access": 1, "value_on": False, "value_off": True}]
 
 
 def device(ieee: str, name: str, exposes: list, typ: str = "Router") -> dict:
-    return {"ieee_address": ieee, "friendly_name": name, "type": typ, "network_address": 1234, "supported": True,
-            "disabled": False, "interview_state": "SUCCESSFUL", "power_source": "Mains (single phase)",
-            "endpoints": {"1": {"bindings": [], "clusters": {"input": ["genOnOff"], "output": []}, "configured_reportings": []}},
-            "definition": {"model": "M1", "vendor": "V", "description": "d", "exposes": exposes, "options": [], "supports_ota": False}}
+    return {
+        "ieee_address": ieee,
+        "friendly_name": name,
+        "type": typ,
+        "network_address": 1234,
+        "supported": True,
+        "disabled": False,
+        "interview_state": "SUCCESSFUL",
+        "power_source": "Mains (single phase)",
+        "endpoints": {"1": {"bindings": [], "clusters": {"input": ["genOnOff"], "output": []}, "configured_reportings": []}},
+        "definition": {"model": "M1", "vendor": "V", "description": "d", "exposes": exposes, "options": [], "supports_ota": False},
+    }
 
 
 DEVICES = [
@@ -56,6 +70,7 @@ def msg(topic: str, payload) -> str:
 def fed(read_only: bool = True) -> Z2M:
     async def provider():
         return "ws://unused", {}
+
     z = Z2M(provider, read_only=read_only)
     z._connected_at = time.monotonic() - 60  # past the cache replay window
     z.feed(msg("bridge/devices", DEVICES))
@@ -64,6 +79,7 @@ def fed(read_only: bool = True) -> Z2M:
 
 
 # ---------------------------------------------------------------------- packaging
+
 
 def test_version_matches_config():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
@@ -82,6 +98,7 @@ def test_built_page_is_committed():
 
 # ---------------------------------------------------------------------- lean
 
+
 def test_devices_share_one_exposes_list():
     rows, table = lean.devices({d["ieee_address"]: d for d in DEVICES})
     assert len(table) == 2
@@ -97,6 +114,7 @@ def test_device_detail_has_endpoints():
 
 
 # ---------------------------------------------------------------------- Zigbee2MQTT messages
+
 
 def test_state_diffs_and_slash_names():
     z = fed()
@@ -127,6 +145,7 @@ def test_cache_replay_is_not_heard():
 def test_state_before_devices_is_kept():
     async def provider():
         return "", {}
+
     z = Z2M(provider)
     z._connected_at = time.monotonic() - 60
     z.feed(msg("Lamp A", {"state": "ON"}))
@@ -196,12 +215,14 @@ def test_read_only_never_sends():
     class Boom:
         async def send_str(self, _):
             raise AssertionError("sent while read-only")
+
     z._ws = Boom()
     with pytest.raises(PermissionError):
         asyncio.run(z.send("Lamp A/set", {"state": "ON"}))
 
 
 # ---------------------------------------------------------------------- end to end
+
 
 class FakeZ2M:
     """Zigbee2MQTT's WebSocket: sends a snapshot, records what it gets, answers requests."""
@@ -224,8 +245,7 @@ class FakeZ2M:
             self.received.append(data)
             if data["topic"].startswith("bridge/request/"):
                 sub = data["topic"][15:]
-                await ws.send_str(msg(f"bridge/response/{sub}", {"status": "ok", "data": {"echo": sub},
-                                                                 "transaction": data["payload"]["transaction"]}))
+                await ws.send_str(msg(f"bridge/response/{sub}", {"status": "ok", "data": {"echo": sub}, "transaction": data["payload"]["transaction"]}))
             elif data["topic"].endswith("/set"):
                 await ws.send_str(msg(data["topic"][:-4], data["payload"]))
         return ws
@@ -261,6 +281,7 @@ async def _studio(control: bool):
         task.cancel()
         await srunner.cleanup()
         await zrunner.cleanup()
+
     return fake, z, f"http://127.0.0.1:{sport}", close
 
 
@@ -274,7 +295,7 @@ async def _reply(ws, rid):
 
 def test_end_to_end_control():
     async def run():
-        fake, z, base, close = await _studio(control=True)
+        fake, _z, base, close = await _studio(control=True)
         try:
             async with aiohttp.ClientSession() as s:
                 async with s.ws_connect(base + "/ws") as ws:
@@ -303,73 +324,78 @@ def test_end_to_end_control():
             assert topics[2] == "Lamps/set"
         finally:
             await close()
+
     asyncio.run(run())
 
 
 def test_end_to_end_read_only_sends_nothing():
     async def run():
-        fake, z, base, close = await _studio(control=False)
+        fake, _z, base, close = await _studio(control=False)
         try:
-            async with aiohttp.ClientSession() as s:
-                async with s.ws_connect(base + "/ws") as ws:
-                    await ws.send_json({"op": "hello", "have": []})
-                    snap = json.loads((await ws.receive()).data)
-                    assert snap["control"] is False
-                    for i, op in enumerate([
+            async with aiohttp.ClientSession() as s, s.ws_connect(base + "/ws") as ws:
+                await ws.send_json({"op": "hello", "have": []})
+                snap = json.loads((await ws.receive()).data)
+                assert snap["control"] is False
+                for i, op in enumerate(
+                    [
                         {"op": "set", "key": "0x0000000000000001", "payload": {"state": "ON"}},
                         {"op": "get", "key": "0x0000000000000001", "payload": {"state": ""}},
                         {"op": "req", "topic": "permit_join", "payload": {"time": 60}},
-                    ], 1):
-                        await ws.send_json({**op, "id": i})
-                        r = await _reply(ws, i)
-                        assert r["ok"] is False and r["ro"] is True
-                    await ws.send_json({"op": "device", "id": 9, "key": "0x0000000000000002"})
-                    r = await _reply(ws, 9)
-                    assert r["ok"] and "endpoints" in r["d"]
+                    ],
+                    1,
+                ):
+                    await ws.send_json({**op, "id": i})
+                    r = await _reply(ws, i)
+                    assert r["ok"] is False and r["ro"] is True
+                await ws.send_json({"op": "device", "id": 9, "key": "0x0000000000000002"})
+                r = await _reply(ws, 9)
+                assert r["ok"] and "endpoints" in r["d"]
             await asyncio.sleep(0.1)
             assert fake.received == []
         finally:
             await close()
+
     asyncio.run(run())
 
 
 def test_live_changes_reach_the_page():
     async def run():
-        fake, z, base, close = await _studio(control=True)
+        _fake, z, base, close = await _studio(control=True)
         try:
-            async with aiohttp.ClientSession() as s:
-                async with s.ws_connect(base + "/ws") as ws:
-                    await ws.send_json({"op": "hello", "have": []})
-                    await ws.receive()
-                    z._connected_at = time.monotonic() - 60  # past the cache replay: a real message
-                    z.feed(msg("Lamp B", {"state": "ON"}))
-                    z.feed(msg("bridge/logging", {"level": "info", "message": "hi"}))
-                    got = []
-                    while len(got) < 2:
-                        m = json.loads((await asyncio.wait_for(ws.receive(), 5)).data)
-                        got += m["m"] if m["t"] == "b" else [m]
-                    assert got[0] == {"t": "s", "k": "0x0000000000000002", "p": {"state": "ON"}, "h": got[0]["h"]}
-                    assert got[1]["t"] == "l" and got[1]["e"]["msg"] == "hi"
+            async with aiohttp.ClientSession() as s, s.ws_connect(base + "/ws") as ws:
+                await ws.send_json({"op": "hello", "have": []})
+                await ws.receive()
+                z._connected_at = time.monotonic() - 60  # past the cache replay: a real message
+                z.feed(msg("Lamp B", {"state": "ON"}))
+                z.feed(msg("bridge/logging", {"level": "info", "message": "hi"}))
+                got = []
+                while len(got) < 2:
+                    m = json.loads((await asyncio.wait_for(ws.receive(), 5)).data)
+                    got += m["m"] if m["t"] == "b" else [m]
+                assert got[0] == {"t": "s", "k": "0x0000000000000002", "p": {"state": "ON"}, "h": got[0]["h"]}
+                assert got[1]["t"] == "l" and got[1]["e"]["msg"] == "hi"
         finally:
             await close()
+
     asyncio.run(run())
 
 
 def test_only_ingress_may_connect():
     async def run():
-        fake, z, base, close = await _studio(control=False)
+        _fake, _z, base, close = await _studio(control=False)
         main.ALLOW.discard("127.0.0.1")
         try:
-            async with aiohttp.ClientSession() as s:
-                async with s.get(base + "/") as r:
-                    assert r.status == 403
+            async with aiohttp.ClientSession() as s, s.get(base + "/") as r:
+                assert r.status == 403
         finally:
             main.ALLOW.add("127.0.0.1")
             await close()
+
     asyncio.run(run())
 
 
 # ---------------------------------------------------------------------- Home Assistant
+
 
 def test_registry_maps_devices_to_rooms():
     ha = hass.HomeAssistant(None)
@@ -389,6 +415,7 @@ def test_registry_maps_devices_to_rooms():
 
     async def call(m):
         return results[m["type"]]
+
     asyncio.run(ha._load(call))
     assert [f["id"] for f in ha.floors] == ["up", "main"], "top floor first"
     assert ha.dev["0x0000000000000001"] == {"area": "kitchen", "id": "d1", "ha_name": None}
@@ -412,6 +439,7 @@ def test_sniffer_health_from_compressed_states():
 
 
 # ---------------------------------------------------------------------- static
+
 
 def test_static_gzip_and_caching(tmp_path):
     (tmp_path / "assets").mkdir()
@@ -442,6 +470,7 @@ def test_static_gzip_and_caching(tmp_path):
                     assert r.status == 404
         finally:
             await runner.cleanup()
+
     asyncio.run(run())
 
 
@@ -464,8 +493,7 @@ def test_picks_the_running_stable_z2m():
 
 
 def test_device_detail_has_options_and_config():
-    info = {"config": {"devices": {"0x0000000000000001": {"friendly_name": "Lamp A", "retain": True}},
-                       "device_options": {"transition": 0.5}}}
+    info = {"config": {"devices": {"0x0000000000000001": {"friendly_name": "Lamp A", "retain": True}}, "device_options": {"transition": 0.5}}}
     d = lean.device_detail(DEVICES[0], info)
     assert d["config"] == {"retain": True}, "friendly_name is not an option"
     assert d["global"] == {"transition": 0.5}
@@ -473,8 +501,10 @@ def test_device_detail_has_options_and_config():
 
 
 def test_cluster_names_are_slim():
-    defs = {"clusters": {"genOnOff": {"ID": 6, "attributes": {"onOff": {"ID": 0, "type": 16}}, "commands": {"toggle": {}}}},
-            "custom_clusters": {"0x0000000000000001": {"manuX": {"ID": 64516, "attributes": {"a": {}}, "commands": {}}}}}
+    defs = {
+        "clusters": {"genOnOff": {"ID": 6, "attributes": {"onOff": {"ID": 0, "type": 16}}, "commands": {"toggle": {}}}},
+        "custom_clusters": {"0x0000000000000001": {"manuX": {"ID": 64516, "attributes": {"a": {}}, "commands": {}}}},
+    }
     out = lean.clusters(defs, "0x0000000000000001")
     assert out["clusters"]["genOnOff"] == {"id": 6, "attributes": ["onOff"], "commands": ["toggle"]}
     assert out["custom"]["manuX"]["attributes"] == ["a"]
@@ -482,12 +512,13 @@ def test_cluster_names_are_slim():
 
 def test_bridge_request_timeout_is_capped():
     async def run():
-        fake, z, base, close = await _studio(control=True)
+        _fake, z, _base, close = await _studio(control=True)
         seen = {}
 
-        async def spy(topic, payload, timeout=30):
+        async def spy(topic, payload, timeout=30):  # noqa: ASYNC109 - Z2M.request's signature
             seen["timeout"] = timeout
             return {"status": "ok", "data": {}}
+
         z.request = spy
         hub = Hub(z, hass.HomeAssistant(None), main.VERSION, True)
         try:
@@ -499,4 +530,5 @@ def test_bridge_request_timeout_is_capped():
             assert isinstance(schema, dict)
         finally:
             await close()
+
     asyncio.run(run())

@@ -27,9 +27,23 @@ def test_only_read_only_paths_and_queries():
     assert check("/api/map/coverage", {"floor": "upper"})[0] == "map/coverage"
     for path in ("/api/overview", "/api/devices", "/api/mesh", "/api/status", "/api/map"):
         assert check(path, {})[1] == path
-    for path in ("/api/decode", "/api/frame", "/api/captures", "/api/trace/0x072f", "/api/device/0x072f/hours",
-                 "/api/channel", "/api/sniffer", "/download/2026-11-19/x.pcap", "/api/device", "/api/status/0x072f",
-                 "/api/device/0x72f", "/api/device/0xABCD", "/api/device/../decode", "", "/"):
+    for path in (
+        "/api/decode",
+        "/api/frame",
+        "/api/captures",
+        "/api/trace/0x072f",
+        "/api/device/0x072f/hours",
+        "/api/channel",
+        "/api/sniffer",
+        "/download/2026-11-19/x.pcap",
+        "/api/device",
+        "/api/status/0x072f",
+        "/api/device/0x72f",
+        "/api/device/0xABCD",
+        "/api/device/../decode",
+        "",
+        "/",
+    ):
         with pytest.raises(ValueError):
             check(path, {})
     for q in ({"range": "30d"}, {"after": "x"}, {"addr": "0x07"}, {"file": "a.pcap"}, {"range": "24h&decode=1"}):
@@ -39,20 +53,57 @@ def test_only_read_only_paths_and_queries():
 
 def test_a_device_answer_is_slimmed():
     big = {
-        "range": "24h", "span": 86400, "bucket": 900, "now": 1.0,
-        "device": {"addr": "0x072f", "name": "Guest Bed", "spark": [[1, 2]] * 25, "cmds": {"x": 1}, "flags": [{"sev": "warn"}],
-                   "signal": [{"sniffer": "main", "rssi_avg": -76.0}]},
-        "series": [[1, 2, -76.0]], "signal_series": [{"sniffer": "main", "data": [[1, -74.2, -81, -65, 60]], "ref": -73.0}],
-        "cmds": [[1, "link_status", 4]] * 200, "link_history": {"0x0000": [[1, 1.0, 0.0]] * 25},
-        "neighbours": [{"addr": "0x3be9", "name": "Cans", "in": 1, "out": 1, "cost": 1, "in_avg": 1.1, "out_avg": 1.3,
-                        "ts": 1.0, "own": False, "reported": True, "extra": "x" * 100}],
-        "events": [{"ts": 1.0, "kind": "network_status", "what": "route error", "detail": "d", "file": "f.pcap", "n": 3,
-                    "ieee": ""}] * 100,
+        "range": "24h",
+        "span": 86400,
+        "bucket": 900,
+        "now": 1.0,
+        "device": {
+            "addr": "0x072f",
+            "name": "Guest Bed",
+            "spark": [[1, 2]] * 25,
+            "cmds": {"x": 1},
+            "flags": [{"sev": "warn"}],
+            "signal": [{"sniffer": "main", "rssi_avg": -76.0}],
+        },
+        "series": [[1, 2, -76.0]],
+        "signal_series": [{"sniffer": "main", "data": [[1, -74.2, -81, -65, 60]], "ref": -73.0}],
+        "cmds": [[1, "link_status", 4]] * 200,
+        "link_history": {"0x0000": [[1, 1.0, 0.0]] * 25},
+        "neighbours": [
+            {
+                "addr": "0x3be9",
+                "name": "Cans",
+                "in": 1,
+                "out": 1,
+                "cost": 1,
+                "in_avg": 1.1,
+                "out_avg": 1.3,
+                "ts": 1.0,
+                "own": False,
+                "reported": True,
+                "extra": "x" * 100,
+            }
+        ],
+        "events": [{"ts": 1.0, "kind": "network_status", "what": "route error", "detail": "d", "file": "f.pcap", "n": 3, "ieee": ""}] * 100,
         "incidents": [{"id": "inc-1", "start": 1, "end": 2, "sev": "warn", "title": "t", "evidence": {"x": 1}}],
-        "frames": [{"id": i, "ts": 1.0, "rssi": -74, "lqi": 10, "kind": "NWK command", "info": "Link Status",
-                    "file": "f.pcap", "n": 5, "pan": "0x852c", "heard_by": [{"sniffer": "main", "name": "Main", "rssi": -74}]}
-                   for i in range(100)],
-        "routes_out": [{"addr": "0x0000", "path": []}], "next_hops": [], "marks": [],
+        "frames": [
+            {
+                "id": i,
+                "ts": 1.0,
+                "rssi": -74,
+                "lqi": 10,
+                "kind": "NWK command",
+                "info": "Link Status",
+                "file": "f.pcap",
+                "n": 5,
+                "pan": "0x852c",
+                "heard_by": [{"sniffer": "main", "name": "Main", "rssi": -74}],
+            }
+            for i in range(100)
+        ],
+        "routes_out": [{"addr": "0x0000", "path": []}],
+        "next_hops": [],
+        "marks": [],
     }
     s = slim("device", big)
     assert "link_history" not in s and "cmds" not in s
@@ -76,8 +127,7 @@ class FakeSniffer:
         await asyncio.sleep(0.05)
         if self.status != 200:
             raise web.HTTPForbidden()
-        return web.json_response({"version": "0.5.12", "channel": 25, "connected": True, "secret": "x",
-                                  "path": request.path, "q": dict(request.query)})
+        return web.json_response({"version": "0.5.12", "channel": 25, "connected": True, "secret": "x", "path": request.path, "q": dict(request.query)})
 
 
 async def _fake():
@@ -111,6 +161,7 @@ def test_answers_are_cached_and_shared_and_carry_the_key():
         finally:
             await sn.close()
             await runner.cleanup()
+
     asyncio.run(run())
 
 
@@ -124,12 +175,13 @@ def test_a_refused_key_says_what_to_do():
 
         sn = Sniffer(provider)
         try:
-            with pytest.raises(SnifferError, match="0.5.12"):
+            with pytest.raises(SnifferError, match=r"0\.5\.12"):
                 await sn.get("/api/overview")
             assert "Share with Zigbee Studio" in sn.error
         finally:
             await sn.close()
             await runner.cleanup()
+
     asyncio.run(run())
 
 
@@ -142,6 +194,7 @@ def test_no_sniffer_installed():
         with pytest.raises(SnifferError, match="No Zigbee Sniffer"):
             await sn.get("/api/status")
         await sn.close()
+
     asyncio.run(run())
 
 
@@ -155,8 +208,9 @@ def test_the_sniffer_op_works_read_only_and_refuses_the_rest():
         async def z2m_provider():
             return "ws://127.0.0.1:1/api", {}
 
-        hub = Hub(Z2M(z2m_provider, read_only=True), hass.HomeAssistant(None), main.VERSION, False,
-                  sniffer=Sniffer(provider), sniffer_panel="/x_zigbee_sniffer")
+        hub = Hub(
+            Z2M(z2m_provider, read_only=True), hass.HomeAssistant(None), main.VERSION, False, sniffer=Sniffer(provider), sniffer_panel="/x_zigbee_sniffer"
+        )
         try:
             d = await hub.op({"op": "sniffer", "path": "/api/status"})
             assert d["version"] == "0.5.12"
@@ -167,6 +221,7 @@ def test_the_sniffer_op_works_read_only_and_refuses_the_rest():
         finally:
             await hub.sniffer.close()
             await runner.cleanup()
+
     asyncio.run(run())
 
 
@@ -181,10 +236,11 @@ def test_without_a_sniffer_the_page_is_told():
 
 
 def test_picks_the_sniffer_addon():
-    assert main.pick_sniffer([{"slug": "45df7312_zigbee2mqtt"}, {"slug": "a1b2c3d4_zigbee_sniffer", "state": "started"}]) \
+    assert main.pick_sniffer([{"slug": "45df7312_zigbee2mqtt"}, {"slug": "a1b2c3d4_zigbee_sniffer", "state": "started"}]) == "a1b2c3d4_zigbee_sniffer"
+    assert (
+        main.pick_sniffer([{"slug": "local_zigbee_sniffer", "state": "stopped"}, {"slug": "a1b2c3d4_zigbee_sniffer", "state": "started"}])
         == "a1b2c3d4_zigbee_sniffer"
-    assert main.pick_sniffer([{"slug": "local_zigbee_sniffer", "state": "stopped"},
-                              {"slug": "a1b2c3d4_zigbee_sniffer", "state": "started"}]) == "a1b2c3d4_zigbee_sniffer"
+    )
     assert main.pick_sniffer([{"slug": "core_mosquitto"}]) is None
 
 
@@ -199,4 +255,5 @@ def test_the_key_comes_from_share(tmp_path, monkeypatch):
         assert base == "http://a1b2c3d4-zigbee-sniffer:8099" and headers == {sniffer_mod.HEADER: KEY}
         none, _ = main.sniffer_provider("", (None, None))
         assert await none() is None
+
     asyncio.run(run())

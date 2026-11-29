@@ -22,8 +22,8 @@ from pathlib import Path
 import adapter as adapter_mod
 import aiohttp
 import sniffer as sniffer_mod
-from carryover import carry_over
 from aiohttp import web
+from carryover import carry_over
 from hass import HomeAssistant
 from hub import Hub
 from z2m import Z2M
@@ -131,14 +131,15 @@ def sniffer_provider(token: str, found: tuple[str | None, str | None]):
             state["looked"] = time.monotonic()
             try:
                 state["base"], state["panel"] = await find_sniffer(token)
-            except Exception as e:  # noqa: BLE001 - looked for again in a minute
+            except Exception as e:  # looked for again in a minute
                 log.debug("Looking for the Zigbee Sniffer: %s", e)
         if not state["base"]:
             return None
         key = sniffer_mod.read_key()
         if not key:
-            raise sniffer_mod.SnifferError("The Zigbee Sniffer hasn't shared a key with Zigbee Studio: update it to "
-                                           "0.5.12 or later and keep its option Share with Zigbee Studio on")
+            raise sniffer_mod.SnifferError(
+                "The Zigbee Sniffer hasn't shared a key with Zigbee Studio: update it to 0.5.12 or later and keep its option Share with Zigbee Studio on"
+            )
         return state["base"], {sniffer_mod.HEADER: key}
 
     return provider, state
@@ -151,6 +152,7 @@ def with_token(url: str, token: str) -> str:
 
 
 # ---------------------------------------------------------------------- web
+
 
 class Static:
     """The built page, gzipped once in memory. index.html is never cached (it names the current
@@ -183,8 +185,11 @@ class Static:
         if entry is None:
             raise web.HTTPNotFound()
         raw, gz, ctype = entry
-        headers = {"Content-Type": ctype, "Vary": "Accept-Encoding",
-                   "Cache-Control": "public, max-age=31536000, immutable" if rel.startswith("assets/") else "no-cache"}
+        headers = {
+            "Content-Type": ctype,
+            "Vary": "Accept-Encoding",
+            "Cache-Control": "public, max-age=31536000, immutable" if rel.startswith("assets/") else "no-cache",
+        }
         if "gzip" in request.headers.get("Accept-Encoding", "") and len(gz) < len(raw):
             headers["Content-Encoding"] = "gzip"
             return web.Response(body=gz, headers=headers)
@@ -202,8 +207,7 @@ async def ingress_only(request: web.Request, handler):
 
 # An uploaded plan (an SVG can hold script) is served on Home Assistant's origin: opened on its own it
 # must not run anything (the Sniffer serves it the same way).
-PLAN_HEADERS = {"X-Content-Type-Options": "nosniff",
-                "Content-Security-Policy": "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'"}
+PLAN_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'"}
 
 
 def build_app(hub: Hub, static_root: Path = STATIC) -> web.Application:
@@ -222,8 +226,7 @@ def build_app(hub: Hub, static_root: Path = STATIC) -> web.Application:
             body, ctype = await hub.sniffer.image(request.match_info["fid"], request.query.get("v", ""))
         except (ValueError, LookupError, sniffer_mod.SnifferError) as e:
             return plan_error(e)
-        return web.Response(body=body, headers={**PLAN_HEADERS, "Content-Type": ctype,
-                                                "Cache-Control": "private, max-age=86400"})
+        return web.Response(body=body, headers={**PLAN_HEADERS, "Content-Type": ctype, "Cache-Control": "private, max-age=86400"})
 
     async def plan_upload(request: web.Request) -> web.Response:
         """A floor's new plan, to the Sniffer. A change like any other: needs Allow control. The
@@ -233,8 +236,7 @@ def build_app(hub: Hub, static_root: Path = STATIC) -> web.Application:
         if request.headers.get("X-Studio") != "1":
             raise web.HTTPForbidden()
         if not hub.control:
-            return web.json_response({"e": "Zigbee Studio is read-only: turn on Allow control in the add-on's "
-                                           "configuration", "ro": True}, status=403)
+            return web.json_response({"e": "Zigbee Studio is read-only: turn on Allow control in the add-on's configuration", "ro": True}, status=403)
         try:
             fid = sniffer_mod.floor_id(request.match_info["fid"])
             ctype = request.content_type.lower()
@@ -246,8 +248,7 @@ def build_app(hub: Hub, static_root: Path = STATIC) -> web.Application:
             data = await request.read()
             if not data:
                 raise ValueError("No image sent")
-            floor = await hub.sniffer.write("POST", f"/api/map/floors/{fid}/image", data=data, content_type=ctype,
-                                            params={"w": str(w), "h": str(h)})
+            floor = await hub.sniffer.write("POST", f"/api/map/floors/{fid}/image", data=data, content_type=ctype, params={"w": str(w), "h": str(h)})
         except (ValueError, LookupError, sniffer_mod.SnifferError) as e:
             return plan_error(e)
         return web.json_response(floor)
@@ -261,11 +262,17 @@ def build_app(hub: Hub, static_root: Path = STATIC) -> web.Application:
 
     async def status(_request: web.Request) -> web.Response:
         z = hub.z2m
-        return web.json_response({
-            "version": hub.version, "control": hub.control, "z2m_connected": z.connected,
-            "bridge": z.bridge_state, "devices": len(z.devices), "pages": len(hub.clients),
-            "ha_connected": bool(hub.ha and hub.ha.connected),
-        })
+        return web.json_response(
+            {
+                "version": hub.version,
+                "control": hub.control,
+                "z2m_connected": z.connected,
+                "bridge": z.bridge_state,
+                "devices": len(z.devices),
+                "pages": len(hub.clients),
+                "ha_connected": bool(hub.ha and hub.ha.connected),
+            }
+        )
 
     app.router.add_get("/ws", hub.handle)
     app.router.add_get("/api/status", status)
@@ -278,6 +285,7 @@ def build_app(hub: Hub, static_root: Path = STATIC) -> web.Application:
 
 
 # ---------------------------------------------------------------------- heard times
+
 
 def load_heard(z2m: Z2M) -> None:
     try:
@@ -302,8 +310,7 @@ def load_logs(z2m: Z2M) -> None:
     (or an update) come back from /data."""
     try:
         saved = json.loads((DATA_DIR / LOGS_FILE).read_text())
-        z2m.logs.extend(e for e in saved if isinstance(e, dict) and isinstance(e.get("msg"), str)
-                        and isinstance(e.get("ts"), (int, float)))
+        z2m.logs.extend(e for e in saved if isinstance(e, dict) and isinstance(e.get("msg"), str) and isinstance(e.get("ts"), (int, float)))
     except (OSError, ValueError, TypeError):
         pass
 
@@ -331,9 +338,19 @@ async def keep_heard(z2m: Z2M) -> None:
 
 # ---------------------------------------------------------------------- run
 
-async def serve(z2m_provider, ha_provider, control: bool, windfront: str | None, port: int = PORT,
-                bind: str = BIND, static_root: Path = STATIC, sniffer_provider=None,
-                sniffer_panel=None, adapter_file: Path | None = None) -> None:
+
+async def serve(
+    z2m_provider,
+    ha_provider,
+    control: bool,
+    windfront: str | None,
+    port: int = PORT,
+    bind: str = BIND,
+    static_root: Path = STATIC,
+    sniffer_provider=None,
+    sniffer_panel=None,
+    adapter_file: Path | None = None,
+) -> None:
     z2m = Z2M(z2m_provider, read_only=not control)
     ha = HomeAssistant(ha_provider)
     sn = sniffer_mod.Sniffer(sniffer_provider) if sniffer_provider else None
@@ -344,8 +361,7 @@ async def serve(z2m_provider, ha_provider, control: bool, windfront: str | None,
     runner = web.AppRunner(build_app(hub, static_root), access_log=None)
     await runner.setup()
     await web.TCPSite(runner, bind, port).start()
-    log.info("Zigbee Studio %s on :%d, %s", VERSION, port,
-             "control ALLOWED" if control else "read-only (nothing is sent to Zigbee2MQTT)")
+    log.info("Zigbee Studio %s on :%d, %s", VERSION, port, "control ALLOWED" if control else "read-only (nothing is sent to Zigbee2MQTT)")
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):
@@ -379,11 +395,11 @@ async def main() -> None:
         try:
             found, windfront = await find_z2m(token)
             url = url or found
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             log.warning("Could not ask the Supervisor for Zigbee2MQTT: %s", e)
         try:
             snf = await find_sniffer(token)
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             log.warning("Could not ask the Supervisor for the Zigbee Sniffer: %s", e)
     log.info("Zigbee Sniffer: %s", snf[0] or "not installed")
     url = url or "ws://45df7312-zigbee2mqtt:8099/api"
@@ -397,8 +413,7 @@ async def main() -> None:
         return "ws://supervisor/core/websocket", token
 
     provider, state = sniffer_provider(token, snf)
-    await serve(z2m_provider, ha_provider if token else None, control, windfront,
-                sniffer_provider=provider, sniffer_panel=lambda: state["panel"])
+    await serve(z2m_provider, ha_provider if token else None, control, windfront, sniffer_provider=provider, sniffer_panel=lambda: state["panel"])
 
 
 if __name__ == "__main__":

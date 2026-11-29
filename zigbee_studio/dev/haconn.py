@@ -45,9 +45,12 @@ async def ha_ws_call(session: aiohttp.ClientSession, calls: list[dict]) -> list:
 
 async def z2m_via_ingress(session: aiohttp.ClientSession, slug: str = "45df7312_zigbee2mqtt") -> tuple[str, dict]:
     """URL and headers for Zigbee2MQTT's WebSocket through ingress (a fresh ingress session)."""
-    sess, info = await ha_ws_call(session, [
-        {"type": "supervisor/api", "endpoint": "/ingress/session", "method": "post"},
-        {"type": "supervisor/api", "endpoint": f"/addons/{slug}/info", "method": "get"},
-    ])
+    sess, info = await ha_ws_call(
+        session,
+        [
+            {"type": "supervisor/api", "endpoint": "/ingress/session", "method": "post"},
+            {"type": "supervisor/api", "endpoint": f"/addons/{slug}/info", "method": "get"},
+        ],
+    )
     url = ha_url().replace("http", "ws", 1) + info["ingress_entry"].rstrip("/") + "/api"
     return url, {"Cookie": f"ingress_session={sess['session']}"}

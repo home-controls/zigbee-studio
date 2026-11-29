@@ -15,11 +15,11 @@ import random
 import sys
 import time
 from pathlib import Path
-# recordings and local state: .dev/ (STUDIO_DEV_DIR=.dev-demo for the anonymised demo set, see dev/demo_data.py)
-DEV_DIR = Path(os.environ.get("STUDIO_DEV_DIR") or Path(__file__).resolve().parent.parent / ".dev")
 
 from aiohttp import WSMsgType, web
 
+# recordings and local state: .dev/ (STUDIO_DEV_DIR=.dev-demo for the anonymised demo set, see dev/demo_data.py)
+DEV_DIR = Path(os.environ.get("STUDIO_DEV_DIR") or Path(__file__).resolve().parent.parent / ".dev")
 
 REC = DEV_DIR / "z2m_recording.jsonl"
 SNAP_S = 5.0
@@ -31,11 +31,17 @@ class Sim:
         self.snapshot = [r["m"] for r in recs if r["t"] < SNAP_S]
         self.live = [(r["t"], r["m"]) for r in recs if r["t"] >= SNAP_S]
         self.bridge = {m["topic"]: m["payload"] for m in self.snapshot if m["topic"].startswith("bridge/")}
-        self.states = {m["topic"]: m["payload"] for m in self.snapshot
-                       if not m["topic"].startswith("bridge/") and not m["topic"].endswith("/availability")}
+        self.states = {m["topic"]: m["payload"] for m in self.snapshot if not m["topic"].startswith("bridge/") and not m["topic"].endswith("/availability")}
         self.avail = {m["topic"][:-13]: m["payload"] for m in self.snapshot if m["topic"].endswith("/availability")}
         self.clients: set[web.WebSocketResponse] = set()
         self.received: list[dict] = []
+        self._tasks: set[asyncio.Task] = set()  # running background tasks (the loop holds only weak references)
+
+    def spawn(self, coro) -> None:
+        """Run `coro` in the background, keeping a reference until it finishes."""
+        task = asyncio.create_task(coro)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     def devices(self) -> list[dict]:
         return self.bridge.get("bridge/devices") or []
@@ -69,20 +75,29 @@ class Sim:
         v = payload[key] or {}
         if dev.get("type") == "EndDevice":
             await asyncio.sleep(3)
-            await self.log("error", f"Publish 'set' '{key}' to '{name}' failed: 'Error: ZCL command {name}/1 "
-                                    f"{v.get('cluster')}.{key} failed (Timeout - 0x0, 'No response')'")
+            await self.log(
+                "error",
+                f"Publish 'set' '{key}' to '{name}' failed: 'Error: ZCL command {name}/1 {v.get('cluster')}.{key} failed (Timeout - 0x0, 'No response')'",
+            )
             return
         await asyncio.sleep(0.4)
         if key == "read":
-            sample = {"modelId": dev.get("model_id") or dev.get("model") or "X", "manufacturerName": dev.get("manufacturer") or "Y",
-                      "swBuildId": dev.get("software_build_id") or "1.0", "onOff": 1, "currentLevel": 128, "zclVersion": 8}
+            sample = {
+                "modelId": dev.get("model_id") or dev.get("model") or "X",
+                "manufacturerName": dev.get("manufacturer") or "Y",
+                "swBuildId": dev.get("software_build_id") or "1.0",
+                "onOff": 1,
+                "currentLevel": 128,
+                "zclVersion": 8,
+            }
             result = {str(a): sample.get(str(a), 0) for a in v.get("attributes") or []}
             await self.log("info", f"Read result of '{v.get('cluster')}': {json.dumps(result, separators=(',', ':'))}", "zhc:tz")
         elif key == "write":
             await self.log("info", f"Wrote '{json.dumps(v.get('payload'), separators=(',', ':'))}' to '{v.get('cluster')}'", "zhc:tz")
         else:
-            await self.log("info", f"Invoked '{v.get('cluster')}.{v.get('command')}' with payload "
-                                   f"'{json.dumps(v.get('payload'), separators=(',', ':'))}'", "zhc:tz")
+            await self.log(
+                "info", f"Invoked '{v.get('cluster')}.{v.get('command')}' with payload '{json.dumps(v.get('payload'), separators=(',', ':'))}'", "zhc:tz"
+            )
 
     def _apply_options(self, info: dict, options: dict) -> bool:
         """Zigbee2MQTT's settings.apply: objects merge, lists replace, null removes; True if a
@@ -103,6 +118,7 @@ class Sim:
                     cfg.pop(k, None)
                 else:
                     cfg[k] = v
+
         merge(info.setdefault("config", {}), options, schema)
         return restart
 
@@ -132,7 +148,7 @@ class Sim:
             name = topic[:-4]
             if not self._dev(name) and "/" in name:
                 name = name.rsplit("/", 1)[0]  # device/endpoint
-            asyncio.create_task(self._console(name, payload))
+            self.spawn(self._console(name, payload))
             return
         if topic.endswith("/set") and isinstance(payload, dict):
             name = topic[:-4]
@@ -167,8 +183,7 @@ class Sim:
         return next((g for g in self.groups() if ref in (g.get("friendly_name"), g.get("id"), str(g.get("id")))), None)
 
     async def _event(self, kind: str, dev: dict, **extra) -> None:
-        await self.publish("bridge/event", {"type": kind, "data": {"friendly_name": dev["friendly_name"],
-                                                                     "ieee_address": dev["ieee_address"], **extra}})
+        await self.publish("bridge/event", {"type": kind, "data": {"friendly_name": dev["friendly_name"], "ieee_address": dev["ieee_address"], **extra}})
 
     async def _ota(self, dev: dict) -> None:
         name = dev["friendly_name"]
@@ -199,7 +214,7 @@ class Sim:
         if not template:
             return
         new = json.loads(json.dumps(template))
-        new["ieee_address"] = "0x00124b00%08x" % random.randint(0, 0xFFFFFFFF)
+        new["ieee_address"] = f"0x00124b00{random.randint(0, 0xFFFFFFFF):08x}"
         new["friendly_name"] = new["ieee_address"]
         new["interview_state"] = "IN_PROGRESS"
         new["interviewing"] = True
@@ -239,7 +254,7 @@ class Sim:
                 info["permit_join_end"] = int(time.time() * 1000) + t * 1000 if t else None
                 info_changed = True
                 if t:
-                    asyncio.create_task(self._join())
+                    self.spawn(self._join())
             elif sub == "device/options":
                 dev = self._dev(data.get("id"))
                 if not dev:
@@ -282,8 +297,11 @@ class Sim:
                 if tgt_grp:
                     target = {"type": "group", "id": tgt_grp["id"]}
                 else:
-                    target = {"type": "endpoint", "ieee_address": tgt_dev["ieee_address"],
-                              "endpoint": int(data.get("to_endpoint") or next(iter(tgt_dev["endpoints"]), 1))}
+                    target = {
+                        "type": "endpoint",
+                        "ieee_address": tgt_dev["ieee_address"],
+                        "endpoint": int(data.get("to_endpoint") or next(iter(tgt_dev["endpoints"]), 1)),
+                    }
                 asked = data.get("clusters") or ["genOnOff"]
                 # a sleeping end device misses the last cluster of a multi-cluster request
                 failed = asked[-1:] if src.get("type") == "EndDevice" and len(asked) > 1 else []
@@ -301,11 +319,11 @@ class Sim:
                 if not dev:
                     raise LookupError("Device not found")
                 ep = dev["endpoints"].setdefault(str(data.get("endpoint") or 1), {})
-                reps = [r for r in ep.get("configured_reportings") or []
-                        if not (r["cluster"] == data.get("cluster") and r["attribute"] == data.get("attribute"))]
+                reps = [
+                    r for r in ep.get("configured_reportings") or [] if not (r["cluster"] == data.get("cluster") and r["attribute"] == data.get("attribute"))
+                ]
                 if int(data.get("maximum_report_interval") or 0) != 0xFFFF:
-                    reps.append({k: data.get(k) for k in ("cluster", "attribute", "minimum_report_interval",
-                                                          "maximum_report_interval", "reportable_change")})
+                    reps.append({k: data.get(k) for k in ("cluster", "attribute", "minimum_report_interval", "maximum_report_interval", "reportable_change")})
                 ep["configured_reportings"] = reps
                 devices_changed = True
             elif sub == "device/ota_update/check":
@@ -417,12 +435,13 @@ class Sim:
                 info_changed = True
             elif sub == "restart":
                 await self.log("info", "Restarting Zigbee2MQTT")
-                asyncio.create_task(self._restart())
+                self.spawn(self._restart())
                 data = {}
             elif sub == "backup":
                 import base64
                 import io
                 import zipfile
+
                 buf = io.BytesIO()
                 with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
                     z.writestr("configuration.yaml", "# simulated\nhomeassistant:\n  enabled: true\n")
@@ -495,8 +514,16 @@ class Sim:
     async def handler(self, request: web.Request) -> web.WebSocketResponse:
         ws = web.WebSocketResponse()
         await ws.prepare(request)
-        for topic in ("bridge/state", "bridge/info", "bridge/devices", "bridge/groups", "bridge/definitions",
-                      "bridge/extensions", "bridge/converters", "bridge/health"):
+        for topic in (
+            "bridge/state",
+            "bridge/info",
+            "bridge/devices",
+            "bridge/groups",
+            "bridge/definitions",
+            "bridge/extensions",
+            "bridge/converters",
+            "bridge/health",
+        ):
             if topic in self.bridge:
                 await ws.send_str(json.dumps({"topic": topic, "payload": self.bridge[topic]}))
         for name, st in self.states.items():
@@ -507,7 +534,7 @@ class Sim:
         try:
             async for msg in ws:
                 if msg.type == WSMsgType.TEXT:
-                    asyncio.create_task(self.on_message(json.loads(msg.data)))  # concurrently, like Zigbee2MQTT (an OTA update must not hold up its abort)
+                    self.spawn(self.on_message(json.loads(msg.data)))  # concurrently, like Zigbee2MQTT (an OTA update must not hold up its abort)
         finally:
             self.clients.discard(ws)
         return ws
@@ -539,7 +566,7 @@ async def start(port: int, recording: Path = REC) -> tuple[Sim, web.AppRunner]:
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", port).start()
-    asyncio.create_task(sim.replay())
+    sim.spawn(sim.replay())
     return sim, runner
 
 

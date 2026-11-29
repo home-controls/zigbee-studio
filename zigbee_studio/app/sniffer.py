@@ -25,9 +25,15 @@ log = logging.getLogger("sniffer")
 HEADER = "X-Zigbee-Studio-Key"
 KEY_FILE = Path(os.environ.get("STUDIO_SNIFFER_KEY", "/share/zigbee_sniffer/studio.key"))
 PATHS = re.compile(r"/api/(status|overview|devices|mesh|live|map|map/coverage|device)(?:/(0x[0-9a-f]{4}))?")
-QUERY = {"range": re.compile(r"1h|6h|24h|7d"), "after": re.compile(r"\d{1,12}"), "decode": re.compile(r"[01]"),
-         "addr": re.compile(r"0x[0-9a-f]{4}"), "others": re.compile(r"[01]"), "floor": re.compile(r"[A-Za-z0-9_-]{1,64}"),
-         "sniffer": re.compile(r"[a-z0-9_]{1,40}")}
+QUERY = {
+    "range": re.compile(r"1h|6h|24h|7d"),
+    "after": re.compile(r"\d{1,12}"),
+    "decode": re.compile(r"[01]"),
+    "addr": re.compile(r"0x[0-9a-f]{4}"),
+    "others": re.compile(r"[01]"),
+    "floor": re.compile(r"[A-Za-z0-9_-]{1,64}"),
+    "sniffer": re.compile(r"[a-z0-9_]{1,40}"),
+}
 TTL = {"status": 10, "overview": 30, "devices": 30, "device": 15, "mesh": 60, "live": 1, "map": 60, "map/coverage": 60}
 CACHE_MAX = 200
 FLOOR_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -65,6 +71,7 @@ def check(path: str, query: dict | None) -> tuple[str, str, dict]:
 
 # ---------------------------------------------------------------------- map changes
 
+
 def _number(v: Any, lo: float, hi: float, what: str) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
         raise ValueError(f"Bad {what}")
@@ -91,7 +98,7 @@ def floor_id(v: Any) -> str:
 def map_change(action: str, args: dict) -> tuple[str, str, dict | None]:
     """(method, path, body) of a floor-map change the page may make; anything else raises ValueError."""
     if not isinstance(args, dict):
-        raise ValueError("Bad map change")  # noqa: TRY004  (the hub answers a ValueError to the page)
+        raise ValueError("Bad map change")  # not a TypeError: the hub answers a ValueError to the page
     if action == "add_floor":
         body: dict = {"name": _name(args.get("name")), "level": _level(args.get("level", 0))}
         if args.get("width_m") is not None or args.get("height_m") is not None:
@@ -108,8 +115,7 @@ def map_change(action: str, args: dict) -> tuple[str, str, dict | None]:
         for key, pos in put.items():
             if not ITEM_KEY.fullmatch(str(key)) or not isinstance(pos, dict):
                 raise ValueError("Bad position")
-            body["set"][key] = {"floor": floor_id(pos.get("floor")), "x": _number(pos.get("x"), 0, 1, "position"),
-                                "y": _number(pos.get("y"), 0, 1, "position")}
+            body["set"][key] = {"floor": floor_id(pos.get("floor")), "x": _number(pos.get("x"), 0, 1, "position"), "y": _number(pos.get("y"), 0, 1, "position")}
         for key in clear:
             if not isinstance(key, str) or not ITEM_KEY.fullmatch(key):
                 raise ValueError("Bad position")
@@ -139,8 +145,27 @@ def map_change(action: str, args: dict) -> tuple[str, str, dict | None]:
 
 # ---------------------------------------------------------------------- slimming
 
-FRAME_KEYS = ("id", "ts", "rssi", "lqi", "kind", "retry", "len", "src", "dst", "nwk_src", "nwk_dst", "src_name",
-              "dst_name", "nwk_src_name", "nwk_dst_name", "proto", "info", "ours", "seq")
+FRAME_KEYS = (
+    "id",
+    "ts",
+    "rssi",
+    "lqi",
+    "kind",
+    "retry",
+    "len",
+    "src",
+    "dst",
+    "nwk_src",
+    "nwk_dst",
+    "src_name",
+    "dst_name",
+    "nwk_src_name",
+    "nwk_dst_name",
+    "proto",
+    "info",
+    "ours",
+    "seq",
+)
 EVENT_KEYS = ("ts", "kind", "what", "addr", "name", "other", "other_name", "detail")
 INCIDENT_KEYS = ("id", "start", "end", "sev", "title", "detail", "cause", "devices")
 NEIGHBOUR_KEYS = ("addr", "name", "in", "out", "in_avg", "out_avg", "ts", "own", "reported", "cost")
@@ -162,9 +187,29 @@ def slim(kind: str, d: Any) -> Any:
     if not isinstance(d, dict):
         return d
     if kind == "device":
-        out = {k: d[k] for k in ("range", "span", "bucket", "now", "series", "signal_series", "sends_to",
-                                 "hears_from", "relays_for", "relayed_by", "routes_out", "routes_in", "next_hops",
-                                 "baseline", "ota", "firmware", "marks") if k in d}
+        out = {
+            k: d[k]
+            for k in (
+                "range",
+                "span",
+                "bucket",
+                "now",
+                "series",
+                "signal_series",
+                "sends_to",
+                "hears_from",
+                "relays_for",
+                "relayed_by",
+                "routes_out",
+                "routes_in",
+                "next_hops",
+                "baseline",
+                "ota",
+                "firmware",
+                "marks",
+            )
+            if k in d
+        }
         out["device"] = {k: v for k, v in (d.get("device") or {}).items() if k not in ROW_DROP}
         out["neighbours"] = [pick(n, NEIGHBOUR_KEYS) for n in d.get("neighbours") or []]
         out["events"] = [pick(e, EVENT_KEYS) for e in (d.get("events") or [])[:80]]
@@ -172,32 +217,48 @@ def slim(kind: str, d: Any) -> Any:
         out["frames"] = [frame(f) for f in (d.get("frames") or [])[:60]]
         return out
     if kind == "overview":
-        out = {k: d[k] for k in ("range", "span", "bucket", "now", "net", "totals", "counts", "attention", "ota",
-                                 "marks") if k in d}
+        out = {k: d[k] for k in ("range", "span", "bucket", "now", "net", "totals", "counts", "attention", "ota", "marks") if k in d}
         out["events"] = [pick(e, EVENT_KEYS) for e in d.get("events") or []]
         out["incidents"] = [pick(i, INCIDENT_KEYS) for i in d.get("incidents") or []]
         out["networks"] = (d.get("networks") or [])[:8]
         return out
     if kind == "devices":
-        return {**{k: d[k] for k in ("range", "span", "now", "sniffers") if k in d},
-                "devices": [{k: v for k, v in r.items() if k not in ROW_DROP and k not in ("events", "baseline")}
-                            for r in d.get("devices") or []]}
+        return {
+            **{k: d[k] for k in ("range", "span", "now", "sniffers") if k in d},
+            "devices": [{k: v for k, v in r.items() if k not in ROW_DROP and k not in ("events", "baseline")} for r in d.get("devices") or []],
+        }
     if kind == "live":
-        return {"last_id": d.get("last_id"), "skipped": d.get("skipped", 0),
-                "frames": [frame(f) for f in d.get("frames") or []]}
+        return {"last_id": d.get("last_id"), "skipped": d.get("skipped", 0), "frames": [frame(f) for f in d.get("frames") or []]}
     if kind == "mesh":  # links as [a, b, cost a->b, cost b->a, when]; who talks to whom stays behind
         nodes = [pick(n, ("addr", "name", "type", "rssi_avg", "sev", "last_seen", "tx", "mesh")) for n in d.get("nodes") or []]
         links = [[e.get("a"), e.get("b"), e.get("ab"), e.get("ba"), round(e.get("ts") or 0)] for e in d.get("edges") or []]
         kids = [[c.get("child"), c.get("parent")] for c in d.get("children") or []]
         return {"range": d.get("range"), "nodes": nodes, "links": links, "children": kids}
     if kind == "status":
-        return {k: d[k] for k in ("version", "channel", "connected", "sniffers", "pan_id", "fps", "frames_total",
-                                  "frames_ours", "retention_days", "history_since", "key_loaded", "decode", "now")
-                if k in d}
+        return {
+            k: d[k]
+            for k in (
+                "version",
+                "channel",
+                "connected",
+                "sniffers",
+                "pan_id",
+                "fps",
+                "frames_total",
+                "frames_ours",
+                "retention_days",
+                "history_since",
+                "key_loaded",
+                "decode",
+                "now",
+            )
+            if k in d
+        }
     return d
 
 
 # ---------------------------------------------------------------------- client
+
 
 class Sniffer:
     """`provider()` gives (base URL, headers) or None when no Sniffer is installed."""
@@ -244,13 +305,13 @@ class Sniffer:
     async def _fetch(self, path: str, q: dict) -> Any:
         return await self._request("GET", path, params=q)
 
-    async def write(self, method: str, path: str, body: dict | None = None, *, data: bytes | None = None,
-                    content_type: str | None = None, params: dict | None = None) -> Any:
+    async def write(
+        self, method: str, path: str, body: dict | None = None, *, data: bytes | None = None, content_type: str | None = None, params: dict | None = None
+    ) -> Any:
         """A floor-map change (checked by map_change, or an image by the caller); the map answers
         are fetched afresh after it."""
         try:
-            return await self._request(method, path, json=body, data=data, content_type=content_type,
-                                       params=params, change=True)
+            return await self._request(method, path, json=body, data=data, content_type=content_type, params=params, change=True)
         finally:
             for k in [k for k in self.cache if k[0].startswith("/api/map")]:
                 del self.cache[k]
@@ -269,9 +330,18 @@ class Sniffer:
             del self.images[next(iter(self.images))]
         return got
 
-    async def _request(self, method: str, path: str, *, params: dict | None = None, json: Any = None,
-                       data: bytes | None = None, content_type: str | None = None, raw: bool = False,
-                       change: bool = False) -> Any:
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict | None = None,
+        json: Any = None,
+        data: bytes | None = None,
+        content_type: str | None = None,
+        raw: bool = False,
+        change: bool = False,
+    ) -> Any:
         target = await self.provider()
         if target is None:
             raise SnifferError("No Zigbee Sniffer add-on found")
@@ -281,14 +351,14 @@ class Sniffer:
         if self.session is None:
             self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=45))
         try:
-            async with self.session.request(method, base.rstrip("/") + path, params=params, json=json, data=data,
-                                            headers=headers) as r:
+            async with self.session.request(method, base.rstrip("/") + path, params=params, json=json, data=data, headers=headers) as r:
                 if r.status == 403:
                     if change:
-                        raise SnifferError("The Zigbee Sniffer refused Zigbee Studio's map change: update it to "
-                                           "0.5.13 or later and keep its option Share with Zigbee Studio on")
-                    self.error = ("The Zigbee Sniffer refused Zigbee Studio: update it to 0.5.12 or later and keep "
-                                  "its option Share with Zigbee Studio on")
+                        raise SnifferError(
+                            "The Zigbee Sniffer refused Zigbee Studio's map change: update it to "
+                            "0.5.13 or later and keep its option Share with Zigbee Studio on"
+                        )
+                    self.error = "The Zigbee Sniffer refused Zigbee Studio: update it to 0.5.12 or later and keep its option Share with Zigbee Studio on"
                     raise SnifferError(self.error)
                 if r.status == 404 and raw:
                     raise LookupError("No plan for that floor")
