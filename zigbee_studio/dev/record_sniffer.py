@@ -1,7 +1,7 @@
 """Record the Zigbee Sniffer's JSON API (read-only GETs through Home Assistant's ingress) into
 .dev/sniffer/, for the simulator and for working on the page without the network.
 
-    HA_URL=http://homeassistant.local:8123 HA_TOKEN_FILE=... uv run --python 3.12 --with aiohttp==3.10.10 python dev/record_sniffer.py [devices]
+    HA_URL=http://homeassistant.local:8123 HA_TOKEN_FILE=... uv run --python 3.12 --with aiohttp==3.14.5 python dev/record_sniffer.py [devices]
 
 `devices` = how many device pages to record (busiest first; default 12, 0 = all).
 """

@@ -2,7 +2,7 @@
 the same paths, Bearer-token check and refusals as the real firmware, with devices taken from the
 Zigbee2MQTT recording (their network addresses), traffic that moves, and settings that change.
 
-  uv run --python 3.12 --with aiohttp==3.10.10 python dev/adapter_sim.py [port]
+  uv run --python 3.12 --with aiohttp==3.14.5 python dev/adapter_sim.py [port]
 """
 
 import ipaddress

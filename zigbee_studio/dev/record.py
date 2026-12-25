@@ -1,7 +1,7 @@
 """Record what Zigbee2MQTT's WebSocket sends (plus Home Assistant's floors/areas/devices) to
 .dev/ for the simulator and tests. Read-only: nothing is sent to Zigbee2MQTT.
 
-  HA_URL=http://homeassistant.local:8123 HA_TOKEN_FILE=... uv run --python 3.12 --with aiohttp==3.10.10 python dev/record.py [seconds]
+  HA_URL=http://homeassistant.local:8123 HA_TOKEN_FILE=... uv run --python 3.12 --with aiohttp==3.14.5 python dev/record.py [seconds]
 """
 
 import asyncio

@@ -8,7 +8,7 @@
 Rooms and sniffer health come from the real Home Assistant (read-only registry/state reads) when
 HA_URL and HA_TOKEN_FILE are set; without them --sim serves the recorded registry (dev/ha_sim.py). The page is at http://127.0.0.1:8098/.
 
-  HA_URL=http://homeassistant.local:8123 HA_TOKEN_FILE=... uv run --python 3.12 --with aiohttp==3.10.10 python dev/run_local.py --sim
+  HA_URL=http://homeassistant.local:8123 HA_TOKEN_FILE=... uv run --python 3.12 --with aiohttp==3.14.5 python dev/run_local.py --sim
 """
 
 import argparse
