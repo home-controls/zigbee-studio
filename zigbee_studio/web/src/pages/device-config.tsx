@@ -226,7 +226,7 @@ function Commit({
 }: {
     value: any;
     onCommit: (raw: string) => void;
-    type?: string;
+    type?: "text" | "number";
     disabled?: boolean;
     placeholder?: string;
 }) {
@@ -235,15 +235,14 @@ function Commit({
         if (draft !== null && draft !== String(value ?? "")) onCommit(draft);
         setDraft(null);
     };
-    return (
-        <input
-            type={type}
-            value={draft ?? value ?? ""}
-            disabled={disabled}
-            placeholder={placeholder}
-            onInput={(e) => setDraft((e.target as HTMLInputElement).value)}
-            onBlur={commit}
-            onKeyDown={(e) => e.key === "Enter" && commit()}
-        />
-    );
+    const props = {
+        value: draft ?? value ?? "",
+        disabled,
+        placeholder,
+        onInput: (e: Event) => setDraft((e.target as HTMLInputElement).value),
+        onBlur: commit,
+        onKeyDown: (e: KeyboardEvent) => e.key === "Enter" && commit(),
+    };
+    // one by one: preact 11 types an input by its type
+    return type === "number" ? <input type="number" {...props} /> : <input type="text" {...props} />;
 }

@@ -1,7 +1,7 @@
 """Zigbee Studio backend tests: lean snapshot, Zigbee2MQTT message handling, the read-only gate
 (end to end against a fake Zigbee2MQTT), Home Assistant parsing and static serving.
 
-  uv run --python 3.12 --with pytest --with aiohttp==3.10.10 --with pyyaml python -m pytest -q tests
+  uv run --python 3.12 --with pytest --with aiohttp==3.14.5 --with pyyaml python -m pytest -q tests
 """
 
 import asyncio

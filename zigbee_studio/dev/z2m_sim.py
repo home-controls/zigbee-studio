@@ -5,7 +5,7 @@ On connect it replays the recorded snapshot, then the recorded live messages on 
 little jitter on link quality. /set changes the simulated state (and a group's members) and
 publishes it back like Zigbee2MQTT would; bridge requests are answered "ok" (rename really renames).
 
-  uv run --python 3.12 --with aiohttp==3.10.10 python dev/z2m_sim.py [port]
+  uv run --python 3.12 --with aiohttp==3.14.5 python dev/z2m_sim.py [port]
 """
 
 import asyncio

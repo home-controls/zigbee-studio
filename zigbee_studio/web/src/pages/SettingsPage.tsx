@@ -414,7 +414,7 @@ function TextCommit({
 }: {
     value: string;
     onCommit: (raw: string) => void;
-    type?: string;
+    type?: "text" | "number";
     placeholder?: string;
     area?: boolean;
 }) {
@@ -430,7 +430,10 @@ function TextCommit({
         onInput: (e: Event) => setD((e.target as HTMLInputElement).value),
         onBlur: commit,
     };
-    return area ? <textarea rows={3} {...props} /> : <input type={type} {...props} onKeyDown={(e) => e.key === "Enter" && commit()} />;
+    if (area) return <textarea rows={3} {...props} />;
+    const onKeyDown = (e: KeyboardEvent) => e.key === "Enter" && commit();
+    // one by one: preact 11 types an input by its type
+    return type === "number" ? <input type="number" {...props} onKeyDown={onKeyDown} /> : <input type="text" {...props} onKeyDown={onKeyDown} />;
 }
 
 function JsonCommit({value, onCommit}: {value: any; onCommit: (v: any) => void}) {
