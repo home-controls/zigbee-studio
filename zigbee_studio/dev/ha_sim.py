@@ -51,8 +51,9 @@ async def websocket(request: web.Request) -> web.WebSocketResponse:
         elif kind in ("subscribe_events", "subscribe_entities"):
             await ws.send_json({"id": m["id"], "type": "result", "success": True, "result": None})
         else:
-            await ws.send_json({"id": m["id"], "type": "result", "success": False,
-                                "error": {"code": "unknown_command", "message": f"ha_sim doesn't do {kind}"}})
+            await ws.send_json(
+                {"id": m["id"], "type": "result", "success": False, "error": {"code": "unknown_command", "message": f"ha_sim doesn't do {kind}"}}
+            )
     return ws
 
 

@@ -16,17 +16,17 @@ import random
 import sys
 import time
 from pathlib import Path
-# recordings and local state: .dev/ (STUDIO_DEV_DIR=.dev-demo for the anonymised demo set, see dev/demo_data.py)
-DEV_DIR = Path(os.environ.get("STUDIO_DEV_DIR") or Path(__file__).resolve().parent.parent / ".dev")
 
 from aiohttp import web
+
+# recordings and local state: .dev/ (STUDIO_DEV_DIR=.dev-demo for the anonymised demo set, see dev/demo_data.py)
+DEV_DIR = Path(os.environ.get("STUDIO_DEV_DIR") or Path(__file__).resolve().parent.parent / ".dev")
 
 REC = DEV_DIR / "sniffer"
 MAP_DIR = DEV_DIR / "sniffer-map"
 # the Sniffer's own code, from its repo checked out next to this one (or ZIGBEE_SNIFFER_APP)
 sys.path.insert(0, os.environ.get("ZIGBEE_SNIFFER_APP") or str(Path(__file__).resolve().parents[3] / "zigbee-sniffer" / "zigbee_sniffer" / "app"))
 import mapping  # noqa: E402  (the Sniffer's own)
-
 
 KEY = "dev-key-for-the-simulator-only-0123456789"
 HEADER = "X-Zigbee-Studio-Key"
@@ -80,12 +80,18 @@ class SnifferSim:
         maps.set_positions(put, [])
 
     def map_answer(self) -> dict:
-        items = [{"key": self.key(d), "kind": "device", "addr": d["addr"], "name": d.get("name") or d["addr"],
-                  "type": d.get("type"), "model": d.get("model")} for d in self.devices if d.get("known") or d.get("tx")]
-        items += [{"key": f"sniffer:{s['id']}", "kind": "sniffer", "name": f"Sniffer: {s['name']}", "type": "Sniffer"}
-                  for s in self.sniffers]
-        return {"floors": [{**f, "size_m": self.maps.size_m(f)} for f in self.maps.floors],
-                "positions": self.maps.data["positions"], "items": items, "floor_height_m": self.maps.data["floor_height_m"]}
+        items = [
+            {"key": self.key(d), "kind": "device", "addr": d["addr"], "name": d.get("name") or d["addr"], "type": d.get("type"), "model": d.get("model")}
+            for d in self.devices
+            if d.get("known") or d.get("tx")
+        ]
+        items += [{"key": f"sniffer:{s['id']}", "kind": "sniffer", "name": f"Sniffer: {s['name']}", "type": "Sniffer"} for s in self.sniffers]
+        return {
+            "floors": [{**f, "size_m": self.maps.size_m(f)} for f in self.maps.floors],
+            "positions": self.maps.data["positions"],
+            "items": items,
+            "floor_height_m": self.maps.data["floor_height_m"],
+        }
 
     def coverage(self, rng: str) -> dict:
         """As the Sniffer's api_map_coverage, from the recorded devices' signal at each sniffer."""
@@ -103,8 +109,7 @@ class SnifferSim:
                 dpm = self.maps.point_m(dp) if dp else None
                 if dpm:
                     dist, floors = self.maps.distance(dpm, spm)
-                    samples.append({"device": self.key(d), "sniffer": s["id"], "d": dist, "floors": floors,
-                                    "rssi": r["rssi_avg"], "n": r["n"]})
+                    samples.append({"device": self.key(d), "sniffer": s["id"], "d": dist, "floors": floors, "rssi": r["rssi_avg"], "n": r["n"]})
         model = mapping.fit(samples, ref=self.sniffers[0]["id"])
         names = {s["id"]: s["name"] for s in self.sniffers}
         for g in model.get("gains") or []:
@@ -128,44 +133,58 @@ class SnifferSim:
                     strength, src = model["a0"] + sum(by_model[d["model"]]) / len(by_model[d["model"]]), "model"
                 else:
                     strength, src = model["a0"], "house"
-            items.append({"key": self.key(d), "kind": "device", "addr": d["addr"], "name": d.get("name") or d["addr"],
-                          "type": d.get("type"), "model": d.get("model"), "sev": d.get("sev", 0), **p,
-                          "flags": [f["text"] for f in (d.get("flags") or [])[:3]], "mesh": d.get("mesh"),
-                          "signal": {sid: {"rssi": r["rssi_avg"], "n": r["n"]} for sid, r in per.items()},
-                          "best_rssi": max((r["rssi_avg"] for r in per.values()), default=None),
-                          "strength": round(strength, 1) if strength is not None else None, "strength_from": src})
+            items.append(
+                {
+                    "key": self.key(d),
+                    "kind": "device",
+                    "addr": d["addr"],
+                    "name": d.get("name") or d["addr"],
+                    "type": d.get("type"),
+                    "model": d.get("model"),
+                    "sev": d.get("sev", 0),
+                    **p,
+                    "flags": [f["text"] for f in (d.get("flags") or [])[:3]],
+                    "mesh": d.get("mesh"),
+                    "signal": {sid: {"rssi": r["rssi_avg"], "n": r["n"]} for sid, r in per.items()},
+                    "best_rssi": max((r["rssi_avg"] for r in per.values()), default=None),
+                    "strength": round(strength, 1) if strength is not None else None,
+                    "strength_from": src,
+                }
+            )
         for s in self.sniffers:
             p = pos.get(f"sniffer:{s['id']}")
             if p:
-                items.append({"key": f"sniffer:{s['id']}", "kind": "sniffer", "id": s["id"], "name": s["name"],
-                              "connected": True, **p})
+                items.append({"key": f"sniffer:{s['id']}", "kind": "sniffer", "id": s["id"], "name": s["name"], "connected": True, **p})
         placed = {i["addr"] for i in items if i["kind"] == "device"}
 
         def cost(a, b):
             known = [c for c in (a, b) if c]
             return max(known) if known else None
-        links = [{"a": e["a"], "b": e["b"], "cost": cost(e["ab"], e["ba"])} for e in self.mesh.get("edges", [])
-                 if e["a"] in placed and e["b"] in placed]
-        return {"range": rng, "model": model, "items": items, "links": links,
-                "floors": [{**f, "size_m": self.maps.size_m(f)} for f in self.maps.floors],
-                "sniffers": [{"id": s["id"], "name": s["name"]} for s in self.sniffers],
-                "floor_height_m": self.maps.data["floor_height_m"]}
+
+        links = [{"a": e["a"], "b": e["b"], "cost": cost(e["ab"], e["ba"])} for e in self.mesh.get("edges", []) if e["a"] in placed and e["b"] in placed]
+        return {
+            "range": rng,
+            "model": model,
+            "items": items,
+            "links": links,
+            "floors": [{**f, "size_m": self.maps.size_m(f)} for f in self.maps.floors],
+            "sniffers": [{"id": s["id"], "name": s["name"]} for s in self.sniffers],
+            "floor_height_m": self.maps.data["floor_height_m"],
+        }
 
     async def map_write(self, request: web.Request) -> web.Response:
         path, m = request.path, request.method
         parts = path.split("/")  # '', api, map, floors, fid, image
         if m == "POST" and path == "/api/map/floors":
             b = await request.json()
-            return web.json_response(self.maps.add_floor(str(b.get("name") or "Floor")[:60], int(b.get("level") or 0),
-                                                         b.get("width_m"), b.get("height_m")))
+            return web.json_response(self.maps.add_floor(str(b.get("name") or "Floor")[:60], int(b.get("level") or 0), b.get("width_m"), b.get("height_m")))
         if m == "POST" and path == "/api/map/positions":
             b = await request.json()
             self.maps.set_positions(b.get("set") or {}, b.get("clear") or [])
             return web.json_response({"ok": True, "positions": self.maps.data["positions"]})
         if m == "POST" and len(parts) == 6 and parts[5] == "image":
             data = await request.read()
-            return web.json_response(self.maps.set_image(parts[4], data, request.content_type,
-                                                         int(request.query["w"]), int(request.query["h"])))
+            return web.json_response(self.maps.set_image(parts[4], data, request.content_type, int(request.query["w"]), int(request.query["h"])))
         if m == "POST" and len(parts) == 5:
             b = await request.json()
             if "floor_height_m" in b:

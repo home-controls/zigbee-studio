@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .dev-demo/
+.venv/

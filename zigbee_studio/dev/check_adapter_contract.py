@@ -14,7 +14,7 @@ import aiohttp
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import adapter_sim
+import adapter_sim  # noqa: E402 - dev/ is on sys.path from the line above
 
 PATHS = ["status", "history", "events", "devices", "config"]
 
@@ -46,7 +46,7 @@ def diff(a, b, path: str, out: list[str]) -> None:
 
 
 async def main() -> int:
-    host, token = sys.argv[1], Path(sys.argv[2]).read_text().strip()
+    host, token = sys.argv[1], Path(sys.argv[2]).read_text().strip()  # noqa: ASYNC240 - a one-shot script, before anything runs
     runner = await adapter_sim.start(18199)
     out: list[str] = []
     try:

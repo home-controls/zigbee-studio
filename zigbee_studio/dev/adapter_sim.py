@@ -7,23 +7,22 @@ Zigbee2MQTT recording (their network addresses), traffic that moves, and setting
 
 import ipaddress
 import json
-import os
 import math
+import os
 import random
 import sys
 import time
 from pathlib import Path
-# recordings and local state: .dev/ (STUDIO_DEV_DIR=.dev-demo for the anonymised demo set, see dev/demo_data.py)
-DEV_DIR = Path(os.environ.get("STUDIO_DEV_DIR") or Path(__file__).resolve().parent.parent / ".dev")
 
 from aiohttp import web
 
+# recordings and local state: .dev/ (STUDIO_DEV_DIR=.dev-demo for the anonymised demo set, see dev/demo_data.py)
+DEV_DIR = Path(os.environ.get("STUDIO_DEV_DIR") or Path(__file__).resolve().parent.parent / ".dev")
 
 REC = DEV_DIR / "z2m_recording.jsonl"
 TOKEN = "0123456789abcdef" * 4  # the simulator's API token (dev only)
 BOOT = time.time()
-TOKEN_REFUSED = ("The API token can only set radio 1's allowed host to one address or a range of /8 or narrower; "
-                 "use the dashboard for the rest")
+TOKEN_REFUSED = "The API token can only set radio 1's allowed host to one address or a range of /8 or narrower; use the dashboard for the rest"
 
 
 def token_may_allow(rule) -> bool:
@@ -49,21 +48,45 @@ def recorded_devices() -> list[dict]:
 
 class AdapterSim:
     def __init__(self) -> None:
-        self.cfg = {"hostname": "zigbee-eth-bridge", "mode": "static", "ip": "127.0.0.1", "mask": "255.255.255.0",
-                    "gw": "192.168.1.1", "dns": "192.168.1.1", "allow": "", "tcp_port": 6638, "baud": 115200}
+        self.cfg = {
+            "hostname": "zigbee-eth-bridge",
+            "mode": "static",
+            "ip": "127.0.0.1",
+            "mask": "255.255.255.0",
+            "gw": "192.168.1.1",
+            "dns": "192.168.1.1",
+            "allow": "",
+            "tcp_port": 6638,
+            "baud": 115200,
+        }
         rnd = random.Random(7)
         self.devs = []
         for d in recorded_devices():
             rssi = rnd.uniform(-88, -52)
-            self.devs.append({"short": f"0x{d['network_address']:04x}", "ieee": d.get("ieee_address", ""),
-                              "rssi_avg": round(rssi), "lqi_avg": max(20, min(255, int(255 + (rssi + 52) * 4))),
-                              "rate": rnd.uniform(0.002, 0.06), "fail": 0.0 if rssi > -80 else rnd.uniform(0.02, 0.15)})
-        self.events = [{"id": 1, "up": 1, "epoch": 0, "level": 0, "text": "Booted firmware 1.0.2 (simulator)"},
-                       {"id": 2, "up": 3, "epoch": 0, "level": 0, "text": "Ethernet link up (100 Mbps full duplex)"},
-                       {"id": 3, "up": 4, "epoch": 0, "level": 0, "text": "Dongle connected: SONOFF Dongle Plus MG24, serial 0123456789abcdef0123456789abcdef, 115200 baud"},
-                       {"id": 4, "up": 9, "epoch": 0, "level": 0, "text": "Zigbee2MQTT connected from 172.30.33.5"},
-                       {"id": 5, "up": 12, "epoch": 0, "level": 0, "text": "Coordinator: EZSP v19, stack 9.1.1.0"},
-                       {"id": 6, "up": 13, "epoch": 0, "level": 0, "text": "Zigbee network is up"}]
+            self.devs.append(
+                {
+                    "short": f"0x{d['network_address']:04x}",
+                    "ieee": d.get("ieee_address", ""),
+                    "rssi_avg": round(rssi),
+                    "lqi_avg": max(20, min(255, int(255 + (rssi + 52) * 4))),
+                    "rate": rnd.uniform(0.002, 0.06),
+                    "fail": 0.0 if rssi > -80 else rnd.uniform(0.02, 0.15),
+                }
+            )
+        self.events = [
+            {"id": 1, "up": 1, "epoch": 0, "level": 0, "text": "Booted firmware 1.0.2 (simulator)"},
+            {"id": 2, "up": 3, "epoch": 0, "level": 0, "text": "Ethernet link up (100 Mbps full duplex)"},
+            {
+                "id": 3,
+                "up": 4,
+                "epoch": 0,
+                "level": 0,
+                "text": "Dongle connected: SONOFF Dongle Plus MG24, serial 0123456789abcdef0123456789abcdef, 115200 baud",
+            },
+            {"id": 4, "up": 9, "epoch": 0, "level": 0, "text": "Zigbee2MQTT connected from 172.30.33.5"},
+            {"id": 5, "up": 12, "epoch": 0, "level": 0, "text": "Coordinator: EZSP v19, stack 9.1.1.0"},
+            {"id": 6, "up": 13, "epoch": 0, "level": 0, "text": "Zigbee network is up"},
+        ]
         self.since = 0
 
     def up(self) -> int:
@@ -99,34 +122,94 @@ class AdapterSim:
     def status(self) -> dict:
         up = self.up()
         n = up - self.since
-        a = {"bytes": n * 70, "frames": n * 3, "data": n * 2, "ack": n, "nak": 0, "rst": 1, "rstack": 0, "error": 0,
-             "retx": 2, "crc_err": 0, "cancel": 1, "substitute": 0, "oversize": 0}
+        a = {
+            "bytes": n * 70,
+            "frames": n * 3,
+            "data": n * 2,
+            "ack": n,
+            "nak": 0,
+            "rst": 1,
+            "rstack": 0,
+            "error": 0,
+            "retx": 2,
+            "crc_err": 0,
+            "cancel": 1,
+            "substitute": 0,
+            "oversize": 0,
+        }
         b = {**a, "bytes": n * 95, "rst": 0, "rstack": 1, "retx": 1}
         hist = [n // 40, n // 9, n // 3, n // 2, n // 6, n // 30, n // 200, 3, 1, 0, 0, 0]
         return {
-            "fw": {"version": "1.0.2", "project": "zigbee_eth_bridge", "idf": "v5.5.6", "built": "simulator",
-                   "partition": "ota_0", "pending_verify": False},
-            "sys": {"chip": "ESP32-P4 rev 1.3, 2 cores", "reset_reason": "Power on", "watchdog": "", "temp_c": 41.5,
-                    "heap_free": 390000, "heap_min": 371000, "heap_largest": 300000},
-            "uptime": up, "epoch": int(time.time()), "stats_since": self.since,
+            "fw": {"version": "1.0.2", "project": "zigbee_eth_bridge", "idf": "v5.5.6", "built": "simulator", "partition": "ota_0", "pending_verify": False},
+            "sys": {
+                "chip": "ESP32-P4 rev 1.3, 2 cores",
+                "reset_reason": "Power on",
+                "watchdog": "",
+                "temp_c": 41.5,
+                "heap_free": 390000,
+                "heap_min": 371000,
+                "heap_largest": 300000,
+            },
+            "uptime": up,
+            "epoch": int(time.time()),
+            "stats_since": self.since,
             "health": {"score": 96, "reason": "Zigbee delivery failures"},
-            "eth": {"link": True, "has_ip": True, "speed": 100, "full_duplex": True, "ip": self.cfg["ip"],
-                    "mask": self.cfg["mask"], "gw": self.cfg["gw"], "mac": "02:00:00:00:97:52", "mode": self.cfg["mode"],
-                    "hostname": self.cfg["hostname"]},
-            "dongle": {"present": True, "open": True, "usb_id": "10c4:ea60", "manufacturer": "SONOFF",
-                       "product": "SONOFF Dongle Plus MG24", "serial": "0123456789abcdef0123456789abcdef",
-                       "since": 4, "baud": self.cfg["baud"]},
-            "client": {"connected": True, "ip": "172.30.33.5", "port": 41234, "since": 9, "allowed": self.cfg["allow"],
-                       "tcp_port": self.cfg["tcp_port"]},
+            "eth": {
+                "link": True,
+                "has_ip": True,
+                "speed": 100,
+                "full_duplex": True,
+                "ip": self.cfg["ip"],
+                "mask": self.cfg["mask"],
+                "gw": self.cfg["gw"],
+                "mac": "02:00:00:00:97:52",
+                "mode": self.cfg["mode"],
+                "hostname": self.cfg["hostname"],
+            },
+            "dongle": {
+                "present": True,
+                "open": True,
+                "usb_id": "10c4:ea60",
+                "manufacturer": "SONOFF",
+                "product": "SONOFF Dongle Plus MG24",
+                "serial": "0123456789abcdef0123456789abcdef",
+                "since": 4,
+                "baud": self.cfg["baud"],
+            },
+            "client": {"connected": True, "ip": "172.30.33.5", "port": 41234, "since": 9, "allowed": self.cfg["allow"], "tcp_port": self.cfg["tcp_port"]},
             "ncp": {"ezsp": 19, "stack": "9.1.1.0", "reset_code": 11, "error_code": 0, "network": "up"},
-            "counters": {"host": a, "ncp": b, "ezsp_cmds": n, "ezsp_responses": n, "ezsp_callbacks": n * 2,
-                         "zb_rx": int(n * 1.3), "zb_unicast": int(n * 0.6), "zb_broadcast": n // 50, "zb_multicast": 0,
-                         "zb_sent_ok": int(n * 0.6), "zb_sent_fail": n // 120, "route_errors": n // 900,
-                         "net_status": n // 600, "joins": 0, "leaves": 0, "id_conflicts": 0,
-                         "rtt_avg_ms": 9.4, "rtt_max_ms": 61.0, "rtt_n": sum(hist), "rtt_hist": hist,
-                         "ack_avg_ms": 3.1, "ack_max_ms": 18.0, "clients_accepted": 1, "clients_refused": 0,
-                         "client_drops": 0, "dropped_no_client": 0, "dropped_overflow": 0, "dongle_tx_errors": 0,
-                         "dongle_attach": 1, "dongle_detach": 0},
+            "counters": {
+                "host": a,
+                "ncp": b,
+                "ezsp_cmds": n,
+                "ezsp_responses": n,
+                "ezsp_callbacks": n * 2,
+                "zb_rx": int(n * 1.3),
+                "zb_unicast": int(n * 0.6),
+                "zb_broadcast": n // 50,
+                "zb_multicast": 0,
+                "zb_sent_ok": int(n * 0.6),
+                "zb_sent_fail": n // 120,
+                "route_errors": n // 900,
+                "net_status": n // 600,
+                "joins": 0,
+                "leaves": 0,
+                "id_conflicts": 0,
+                "rtt_avg_ms": 9.4,
+                "rtt_max_ms": 61.0,
+                "rtt_n": sum(hist),
+                "rtt_hist": hist,
+                "ack_avg_ms": 3.1,
+                "ack_max_ms": 18.0,
+                "clients_accepted": 1,
+                "clients_refused": 0,
+                "client_drops": 0,
+                "dropped_no_client": 0,
+                "dropped_overflow": 0,
+                "dongle_tx_errors": 0,
+                "dongle_attach": 1,
+                "dongle_detach": 0,
+            },
         }
 
     def devices(self) -> dict:
@@ -137,11 +220,24 @@ class AdapterSim:
             rx = int(n * d["rate"])
             tx = int(n * d["rate"] * 0.4)
             fail = int(tx * d["fail"])
-            out.append({"short": d["short"], "ieee": d["ieee"], "rx": rx, "tx_ok": tx - fail, "tx_fail": fail,
-                        "route_err": 1 if d["fail"] > 0.1 else 0, "lqi": d["lqi_avg"], "rssi": d["rssi_avg"],
-                        "lqi_avg": d["lqi_avg"], "rssi_avg": d["rssi_avg"], "first": 20,
-                        "last": up - int(1 / max(d["rate"], 0.001)) % 600, "last_fail": up - 300 if fail else 0,
-                        "last_fail_status": 0x0C02 if fail else 0})
+            out.append(
+                {
+                    "short": d["short"],
+                    "ieee": d["ieee"],
+                    "rx": rx,
+                    "tx_ok": tx - fail,
+                    "tx_fail": fail,
+                    "route_err": 1 if d["fail"] > 0.1 else 0,
+                    "lqi": d["lqi_avg"],
+                    "rssi": d["rssi_avg"],
+                    "lqi_avg": d["lqi_avg"],
+                    "rssi_avg": d["rssi_avg"],
+                    "first": 20,
+                    "last": up - int(1 / max(d["rate"], 0.001)) % 600,
+                    "last_fail": up - 300 if fail else 0,
+                    "last_fail_status": 0x0C02 if fail else 0,
+                }
+            )
         return {"uptime": up, "devices": out}
 
 
@@ -157,8 +253,17 @@ def app() -> web.Application:
         return await handler(request)
 
     async def state(_r):
-        return web.json_response({"setup_required": False, "authed": False, "locked": False, "api_token_set": True,
-                                  "api": "zbbridge/1", "version": "1.0.2", "hostname": sim.cfg["hostname"]})
+        return web.json_response(
+            {
+                "setup_required": False,
+                "authed": False,
+                "locked": False,
+                "api_token_set": True,
+                "api": "zbbridge/1",
+                "version": "1.0.2",
+                "hostname": sim.cfg["hostname"],
+            }
+        )
 
     async def config_post(r: web.Request):
         try:
@@ -191,6 +296,7 @@ def app() -> web.Application:
     def answer(fn):
         async def handler(_r):
             return web.json_response(fn())
+
         return handler
 
     a = web.Application(middlewares=[auth])

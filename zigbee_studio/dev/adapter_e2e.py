@@ -62,8 +62,7 @@ async def main():
         if True:  # keeps the steps below at one indent
             p = Page(ws)
             await p.start()
-            check("snapshot carries the adapter link, never a token", "adp" in p.snap and "token" not in json.dumps(p.snap["adp"]),
-                  p.snap.get("adp"))
+            check("snapshot carries the adapter link, never a token", "adp" in p.snap and "token" not in json.dumps(p.snap["adp"]), p.snap.get("adp"))
             await p.op("adapter_unlink")
 
             r = await p.op("adapter_link", host="192.0.2.1", token=TOKEN)
@@ -99,7 +98,7 @@ async def main():
                 check("the link shows the trouble", "token" in info["error"], info["error"])
                 _, tok = await bridge(bs, "POST", "/api/token", json={}, headers=X)
                 new = tok["token"]
-                Path(sys.argv[2]).write_text(new)
+                Path(sys.argv[2]).write_text(new)  # noqa: ASYNC240 - a one-shot test script; nothing else needs the loop meanwhile
             r = await p.op("adapter_link", host=HOST, token=new)
             check("linking again with the new token works", r["ok"])
 

@@ -83,7 +83,8 @@ between pages of one app:
 
 How it works, how to run it on a PC with a simulator, and how releases are made:
 [`zigbee_studio/README.md`](zigbee_studio/README.md). The shared look comes from
-[Home Controls UI](https://github.com/home-controls/home-controls-ui).
+[Home Controls UI](https://github.com/home-controls/home-controls-ui). How code is written and
+checked, and what CI runs: [`docs/CODE_STYLE.md`](docs/CODE_STYLE.md).
 
 ## How releases are made
 
