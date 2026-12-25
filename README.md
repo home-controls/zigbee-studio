@@ -88,6 +88,11 @@ checked, and what CI runs: [`docs/CODE_STYLE.md`](docs/CODE_STYLE.md).
 
 ## How releases are made
 
+Changes go out as release candidates first (`0.9.0-rc1`), on any day, and then as a release. To try the candidates in
+Home Assistant, add `https://github.com/home-controls/zigbee-studio#prerelease` as a repository: the add-on
+shows as **Zigbee Studio (pre-releases)**. Home Assistant treats it as a different add-on with its own data, so stop the
+normal one while you try it.
+
 Every release is built by GitHub Actions from a tagged commit in this repository: the tests run,
 then the add-on image is built for each architecture and published to GitHub's container registry,
 with a signed record of how and from which commit it was built. Home Assistant only offers the update
